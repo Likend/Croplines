@@ -46,8 +46,10 @@ function(target_resource target)
     if(WIN32)
         set(resource_rc_in "${resource_dir}/resource.rc.in")
         set(resource_rc "${resource_dir}/resource.rc")
-        set(resource_rc_content
-            "#define wxUSE_DPI_AWARE_MANIFEST 2\n#include \"wx/msw/wx.rc\"\n")
+        set(resource_rc_content "
+            #define wxUSE_DPI_AWARE_MANIFEST 2
+            #include \"wx/msw/wx.rc\"
+        ")
         set(resource_deps "")
 
         # Add icon resource
