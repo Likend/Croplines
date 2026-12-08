@@ -5,7 +5,10 @@ install(CODE [[
     endif()
 ]] INITIAL_CODE)
 
-install(TARGETS Croplines RUNTIME)
+install(TARGETS Croplines
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION bin
+)
 
 # Collect dependencies in windows
 if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")

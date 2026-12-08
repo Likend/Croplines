@@ -7,7 +7,8 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "Debug" "Release" "RelWithDebInfo" "MinSizeRel")
+set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+    "Debug" "Release" "RelWithDebInfo" "MinSizeRel")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Choose the build type" FORCE)
 endif()
@@ -22,7 +23,6 @@ find_package(wxWidgets CONFIG REQUIRED COMPONENTS aui core base gl)
 find_package(cereal REQUIRED)
 find_package(TBB REQUIRED)
 find_package(OpenGL REQUIRED)
-
 # wxWidgets' CMake package exports imported targets directly. Keep support for
 # older module-based packages when they provide the legacy use file.
 if(wxWidgets_USE_FILE)
@@ -30,14 +30,11 @@ if(wxWidgets_USE_FILE)
 endif()
 
 file(GLOB_RECURSE SRCS src/*.cpp)
-if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-    set (WIN32_RESOURCES src/resource.rc)
-endif()
 
 if(CMAKE_BUILD_TYPE AND (CMAKE_BUILD_TYPE STREQUAL "Debug"))
-    add_executable(Croplines ${SRCS} ${WIN32_RESOURCES})
+    add_executable(Croplines MACOSX_BUNDLE ${SRCS})
 else()
-    add_executable(Croplines WIN32 ${SRCS} ${WIN32_RESOURCES})
+    add_executable(Croplines WIN32 MACOSX_BUNDLE ${SRCS})
 endif()
 target_compile_options(Croplines PRIVATE -fsized-deallocation)
 target_include_directories(Croplines PRIVATE src)
@@ -48,9 +45,23 @@ target_link_libraries(Croplines PRIVATE
     OpenGL::GL
     stdc++exp # experimental symbols for the C++23
 )
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Resource.cmake")
+target_resource(Croplines
+    NAME "IMG_PREV_PAGE"      PATH "assets/prevslide.png"
+    NAME "IMG_NEXT_PAGE"      PATH "assets/nextslide.png"
+    NAME "IMG_SAVE"           PATH "assets/save.png"
+    NAME "IMG_LOAD"           PATH "assets/loadbasic.png"
+    NAME "IMG_ZOOM_PAGE"      PATH "assets/zoompage.png"
+    NAME "IMG_CROP_CURR_PAGE" PATH "assets/crop.png"
+    NAME "IMG_CROP_ALL_PAGE"  PATH "assets/cropall.png"
+)
 
-if(NOT MSVC)
-    target_link_options(Croplines PRIVATE $<$<CONFIG:Release>:-s>)
-endif()
+set_target_properties(Croplines PROPERTIES
+    MACOSX_BUNDLE_BUNDLE_NAME "Croplines"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.likend.Croplines"
+)
+
+add_custom_command(TARGET Croplines POST_BUILD
+    COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:Croplines>")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Install.cmake")
