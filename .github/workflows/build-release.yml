@@ -98,7 +98,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: $WX_PREFIX
-          key: ${{ runner.os }}${{ env.MACOSX_DEPLOYMENT_TARGET }-${{ env.GCC_MAJOR }}-${{ env.GCC_TARGET }}-wx${{ env.WX_VERSION }}
+          key: ${{ runner.os }}${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ env.GCC_MAJOR }}-${{ env.GCC_TARGET }}-wx${{ env.WX_VERSION }}
 
       - if: ${{ steps.cache-wxwidgets.outputs.cache-hit != 'true' }}
         name: Build and install wxWidgets
