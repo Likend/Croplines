@@ -25,13 +25,15 @@ cmake -S /Users/mac/Downloads/wxWidgets-3.3.4 \
   -DwxBUILD_BENCHMARKS=OFF \
   -DwxBUILD_INSTALL=ON
 
-cmake --build /Users/mac/Downloads/wxWidgets-3.3.4/build-clang-libstdcxx-make --parallel 8
+cmake --build /Users/mac/Downloads/wxWidgets-3.3.4/build-clang-libstdcxx-make --parallel
 cmake --install /Users/mac/Downloads/wxWidgets-3.3.4/build-clang-libstdcxx-make
 ```
 
+Build Croplines:
+
 ```sh
-cmake -S /Users/mac/code/Croplines \
-  -B /Users/mac/code/Croplines/build-clang-libstdcxx \
+cmake -S . \
+  -B build \
   -G 'Unix Makefiles' \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
@@ -41,9 +43,10 @@ cmake -S /Users/mac/code/Croplines \
   -DCMAKE_CXX_FLAGS='-nostdinc++ -isystem /opt/homebrew/Cellar/gcc/16.2.0/include/c++/16 -isystem /opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/aarch64-apple-darwin25' \
   -DCMAKE_EXE_LINKER_FLAGS='-nostdlib++ -L/opt/homebrew/Cellar/gcc/16.2.0/lib/gcc/current /opt/homebrew/Cellar/gcc/16.2.0/lib/gcc/current/libstdc++.a'
 
-cmake --build /Users/mac/code/Croplines/build-clang-libstdcxx --parallel 8
-/Users/mac/code/Croplines/build-clang-libstdcxx/Croplines
+cmake --build build --parallel
 ```
+
+Cropline.app would be appeared under build folder.
 
 `CMAKE_CXX_STANDARD` is already set to 23 by `CMakeLists.txt`. GCC 16's
 `libstdc++` provides `std::generator`; `std::execution::par` uses TBB, which

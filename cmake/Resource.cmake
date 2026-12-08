@@ -19,7 +19,7 @@ include(CMakeParseArguments)
 #       NAME IMG_NEXT_PAGE PATH assets/nextslide.png)
 function(target_resource target)
     set(options)
-    set(oneValueArgs)
+    set(oneValueArgs ICON ICON_PATH_WIN ICON_PATH_MAC)
     set(multiValueArgs NAME PATH)
     cmake_parse_arguments(ARG "${options}" "${oneValueArgs}"
                           "${multiValueArgs}" ${ARGN})
@@ -46,8 +46,18 @@ function(target_resource target)
     if(WIN32)
         set(resource_rc_in "${resource_dir}/resource.rc.in")
         set(resource_rc "${resource_dir}/resource.rc")
-        set(resource_rc_content "")
+        set(resource_rc_content
+            "#define wxUSE_DPI_AWARE_MANIFEST 2\n"
+            "#include \"wx/msw/wx.rc\"\n\n")
         set(resource_deps "")
+
+        # Add icon resource
+        get_filename_component(icon_path_full ${ARG_ICON_PATH_WIN} ABSOLUTE)
+        string(APPEND resource_rc_content
+            "${ARG_ICON} ICON \"${icon_path_full}\"\n")
+        list(APPEND resource_deps "{icon_path_full}")
+
+        # Add rcdata resource
         foreach(i RANGE ${last_index})
             list(GET ARG_NAME ${i} name)
             list(GET ARG_PATH ${i} path)
@@ -56,6 +66,7 @@ function(target_resource target)
                    "${name} RCDATA \"${path_full}\"\n")
             list(APPEND resource_deps "${path_full}")
         endforeach()
+
         file(WRITE "${resource_rc_in}" "${resource_rc_content}")
         add_custom_command(
             OUTPUT "${resource_rc}"
@@ -64,6 +75,15 @@ function(target_resource target)
             DEPENDS ${resource_deps} "${resource_rc_in}")
         target_sources(${target} PRIVATE "${resource_rc}")
     elseif(APPLE)
+        get_filename_component(icon_path_full ${ARG_ICON_PATH_MAC} ABSOLUTE)
+        set(icon_output "${resource_dir}/${ARG_ICON}.icns")
+        configure_file(${icon_path_full} ${icon_output} COPYONLY)
+        set_source_files_properties(${icon_output}
+            PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        target_sources(${target} PRIVATE "${icon_output}")
+        set_target_properties(${target} PROPERTIES
+            MACOSX_BUNDLE_ICON_FILE "${ARG_ICON}.icns")
+
         foreach(i RANGE ${last_index})
             list(GET ARG_NAME ${i} name)
             list(GET ARG_PATH ${i} path)

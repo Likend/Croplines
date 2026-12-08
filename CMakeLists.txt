@@ -47,6 +47,9 @@ target_link_libraries(Croplines PRIVATE
 )
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Resource.cmake")
 target_resource(Croplines
+    ICON "MAIN_ICON"
+        ICON_PATH_WIN "assets/mainicon.ico"
+        ICON_PATH_MAC "assets/mainicon.icns"
     NAME "IMG_PREV_PAGE"      PATH "assets/prevslide.png"
     NAME "IMG_NEXT_PAGE"      PATH "assets/nextslide.png"
     NAME "IMG_SAVE"           PATH "assets/save.png"
