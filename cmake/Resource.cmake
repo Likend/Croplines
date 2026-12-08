@@ -47,15 +47,14 @@ function(target_resource target)
         set(resource_rc_in "${resource_dir}/resource.rc.in")
         set(resource_rc "${resource_dir}/resource.rc")
         set(resource_rc_content
-            "#define wxUSE_DPI_AWARE_MANIFEST 2\n"
-            "#include \"wx/msw/wx.rc\"\n\n")
+            "#define wxUSE_DPI_AWARE_MANIFEST 2\n#include \"wx/msw/wx.rc\"\n")
         set(resource_deps "")
 
         # Add icon resource
         get_filename_component(icon_path_full ${ARG_ICON_PATH_WIN} ABSOLUTE)
         string(APPEND resource_rc_content
             "${ARG_ICON} ICON \"${icon_path_full}\"\n")
-        list(APPEND resource_deps "{icon_path_full}")
+        list(APPEND resource_deps "${icon_path_full}")
 
         # Add rcdata resource
         foreach(i RANGE ${last_index})
