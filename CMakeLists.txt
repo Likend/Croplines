@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.27)
 project(Croplines)
 
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/source-charset:utf-8>")
@@ -18,11 +18,10 @@ else()
     set(wxWidgets_USE_STATIC ON)
 endif()
 
-find_package(wxWidgets REQUIRED aui core base gl)
+find_package(wxWidgets CONFIG REQUIRED COMPONENTS aui core base gl)
 find_package(cereal REQUIRED)
 find_package(TBB REQUIRED)
 find_package(OpenGL REQUIRED)
-include(${wxWidgets_USE_FILE})
 
 file(GLOB_RECURSE SRCS src/*.cpp)
 if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
