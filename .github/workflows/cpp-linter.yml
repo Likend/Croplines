@@ -132,8 +132,10 @@ jobs:
             -DCMAKE_CXX_COMPILER="$LLVM_PREFIX/bin/clang++" \
             -DCMAKE_OBJC_COMPILER="$LLVM_PREFIX/bin/clang" \
             -DCMAKE_OBJCXX_COMPILER="$LLVM_PREFIX/bin/clang++" \
-            -DCMAKE_CXX_FLAGS="$STDINC" \
-            -DCMAKE_OBJCXX_FLAGS="$STDINC -fno-objc-msgsend-selector-stubs -fno-objc-msgsend-class-selector-stubs" \
+            -DCMAKE_C_FLAGS="-w" \
+            -DCMAKE_CXX_FLAGS="$STDINC -w" \
+            -DCMAKE_OBJC_FLAGS="-w" \
+            -DCMAKE_OBJCXX_FLAGS="$STDINC -fno-objc-msgsend-selector-stubs -fno-objc-msgsend-class-selector-stubs -w" \
             -DCMAKE_EXE_LINKER_FLAGS="-nostdlib++ $LIBSTDCXX" \
             -DCMAKE_SHARED_LINKER_FLAGS="-nostdlib++ $LIBSTDCXX" \
             -DCMAKE_MODULE_LINKER_FLAGS="-nostdlib++ $LIBSTDCXX" \
