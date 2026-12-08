@@ -13,10 +13,12 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Choose the build type" FORCE)
 endif()
 
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(wxWidgets_USE_DEBUG ON)
-else()
-    set(wxWidgets_USE_STATIC ON)
+if(NOT DEFINED wxWidgets_USE_STATIC)
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(wxWidgets_USE_STATIC OFF CACHE BOOL "Link wxWidgets statically")
+    else()
+        set(wxWidgets_USE_STATIC ON CACHE BOOL "Link wxWidgets statically")
+    endif()
 endif()
 
 find_package(wxWidgets CONFIG REQUIRED COMPONENTS aui core base gl)
@@ -58,7 +60,9 @@ set_target_properties(Croplines PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.likend.Croplines"
 )
 
-add_custom_command(TARGET Croplines POST_BUILD
-    COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:Croplines>")
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_custom_command(TARGET Croplines POST_BUILD
+        COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:Croplines>")
+endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Install.cmake")
