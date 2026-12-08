@@ -93,17 +93,21 @@ jobs:
             echo "WX_PREFIX=$RUNNER_TEMP/wx-install"
           } >> "$GITHUB_ENV"
 
-      - name: Download wxWidgets
+      - name: Cache wxWidgets
+        id: cache-wxwidgets
+        uses: actions/cache@v4
+        with:
+          path: $WX_PREFIX
+          key: ${{ runner.os }}${{ env.MACOSX_DEPLOYMENT_TARGET }-${{ env.GCC_MAJOR }}-${{ env.GCC_TARGET }}-wx${{ env.WX_VERSION }}
+
+      - if: ${{ steps.cache-wxwidgets.outputs.cache-hit != 'true' }}
+        name: Build and install wxWidgets
         run: |
           set -euo pipefail
           curl -fL -o "$RUNNER_TEMP/wxwidgets.tar.bz2" \
             "https://github.com/wxWidgets/wxWidgets/releases/download/v${WX_VERSION}/wxWidgets-${WX_VERSION}.tar.bz2"
           mkdir -p "$RUNNER_TEMP/wx-src"
           tar -xjf "$RUNNER_TEMP/wxwidgets.tar.bz2" -C "$RUNNER_TEMP/wx-src" --strip-components=1
-
-      - name: Build and install wxWidgets
-        run: |
-          set -euo pipefail
           cmake -S "$RUNNER_TEMP/wx-src" \
             -B "$RUNNER_TEMP/wx-build" \
             -G 'Unix Makefiles' \
