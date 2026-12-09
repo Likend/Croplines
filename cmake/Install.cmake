@@ -35,5 +35,10 @@ elseif (APPLE)
             \"\$ENV{DESTDIR}\${install_prefix}/Croplines.app\"
             \"\" \"\"
         )
+        execute_process(
+            COMMAND codesign --force --deep --sign -
+                \"\$ENV{DESTDIR}\${install_prefix}/Croplines.app\"
+            RESULT_VARIABLE codesign_result
+        )
     ")
 endif()
