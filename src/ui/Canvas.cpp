@@ -109,14 +109,14 @@ void Canvas::LayoutScrollbars() {
 
     m_hScrollBar->SetSize(
         /*x     =*/0,
-        /*y     =*/size.GetHeight() - m_hscrollWidth,
+        /*y     =*/size.GetHeight() - m_hscrollHeight,
         /*width =*/size.GetWidth() - m_vscrollWidth,
-        /*height=*/m_hscrollWidth);
+        /*height=*/m_hscrollHeight);
     m_vScrollBar->SetSize(
         /*x     =*/size.GetWidth() - m_vscrollWidth,
         /*y     =*/0,
         /*width =*/m_vscrollWidth,
-        /*height=*/size.GetHeight() - m_hscrollWidth);
+        /*height=*/size.GetHeight() - m_hscrollHeight);
 }
 
 void Canvas::UpdateScrollbars() {
@@ -182,9 +182,9 @@ void Canvas::UpdateProjection() {
     glEnable(GL_SCISSOR_TEST);
     glScissor(
         /*x     =*/0,
-        /*y     =*/m_hscrollWidth,
+        /*y     =*/m_hscrollHeight,
         /*width =*/size.GetWidth() - m_vscrollWidth,
-        /*height=*/size.GetHeight() - m_hscrollWidth);
+        /*height=*/size.GetHeight() - m_hscrollHeight);
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -200,7 +200,7 @@ void Canvas::UpdateProjection() {
 void Canvas::UpdateSize() {
     SetCurrent(*m_glContext);
     if (IsLoaded())
-        GetScaleModel().OnWindowResize(GetClientSize() - wxSize{m_vscrollWidth, m_hscrollWidth});
+        GetScaleModel().OnWindowResize(GetClientSize() - wxSize{m_vscrollWidth, m_hscrollHeight});
     LayoutScrollbars();
     Paint();
 }

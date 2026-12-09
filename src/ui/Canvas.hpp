@@ -57,8 +57,8 @@ class Canvas : public wxGLCanvas {
     wxScrollBar* m_hScrollBar = nullptr;
     wxScrollBar* m_vScrollBar = nullptr;
 
-    int m_vscrollWidth = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
-    int m_hscrollWidth = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
+    int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
+    int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
 
    private:
     void LayoutScrollbars();
