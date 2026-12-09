@@ -30,8 +30,9 @@ elseif (APPLE)
     install(CODE "
         include(BundleUtilities)
         set(BU_CHMOD_BUNDLE_ITEMS TRUE)
+        file(REAL_PATH \"\${CMAKE_INSTALL_PREFIX}\" install_prefix)
         fixup_bundle(
-            \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/Croplines.app\"
+            \"\$ENV{DESTDIR}\${install_prefix}/Croplines.app\"
             \"\" \"\"
         )
     ")
