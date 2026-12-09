@@ -25,7 +25,7 @@ std::strong_ordering croplines::NaturalCompare(std::string_view a, std::string_v
             if (auto cmp = num1 <=> num2; cmp != 0) return cmp;
             if (auto cmp = zero_count1 <=> zero_count2; cmp != 0) return cmp;
         } else {
-            return std::toupper(*i1) <=> std::toupper(*i2);
+            if (auto cmp = std::toupper(*i1) <=> std::toupper(*i2); cmp != 0) return cmp;
         }
     }
     return std::strong_ordering::equal;
