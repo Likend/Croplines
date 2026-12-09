@@ -7,6 +7,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <utility>
 #include <vector>
 
 // #include <thread>
@@ -24,7 +25,6 @@
 #include "ui/ConfigPanel.hpp"
 #include "ui/Defs.hpp"
 #include "ui/ToolBar.hpp"
-#include "utils/Asserts.hpp"
 
 using namespace croplines;
 
@@ -32,7 +32,7 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
                      const wxSize& size)
     : wxFrame(parent, id, title, pos) {
     SetClientSize(FromDIP(size));
-    SetIcon(wxICON(MAIN_ICON));
+    SetIcon(wxIcon(wxT("MAIN_ICON")));
     SetMenuBar(m_menuBar);
 
     m_mgr.SetManagedWindow(this);
@@ -135,7 +135,7 @@ static bool ShowCloseDialog(wxWindow* parent, Document& doc) {
         case wxID_CANCEL:
             return false;
         default:
-            UNREACHABLE();
+            std::unreachable();
     }
 }
 
@@ -256,7 +256,7 @@ void MainFrame::OnAbout(wxCommandEvent&) {
 #include "License.hpp"
     wxAboutDialogInfo aboutInfo;
     aboutInfo.SetName(wxT("Croplines"));
-    aboutInfo.SetIcon(wxICON(MAIN_ICON));
+    aboutInfo.SetIcon(wxIcon(wxT("MAIN_ICON")));
     aboutInfo.AddDeveloper(wxT("Likend"));
     aboutInfo.SetWebSite(wxT("https://github.com/Likend/Croplines"));
     aboutInfo.SetCopyright(wxT("(C) 2024-2026"));
