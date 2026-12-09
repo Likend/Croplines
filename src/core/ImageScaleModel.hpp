@@ -32,20 +32,20 @@ class ImageScaleModel {
     void OnWindowResize(wxSize windowSizeNew);
     void OnImageResize(wxSize imageSizeNew);
 
-    [[nodiscard]] double GetScaleSuitesPage() const;
-    [[nodiscard]] double GetScaleSuitesWidth() const;
-    [[nodiscard]] double GetScaleSuitesHeight() const;
+    double GetScaleSuitesPage() const;
+    double GetScaleSuitesWidth() const;
+    double GetScaleSuitesHeight() const;
 
-    [[nodiscard]] wxRealPoint Transform(wxRealPoint point) const;
-    [[nodiscard]] double      TransformX(double x) const { return scale * x + offset.x; }
-    [[nodiscard]] double      TransformY(double y) const { return scale * y + offset.y; }
-    [[nodiscard]] wxRealPoint ReverseTransform(wxRealPoint point) const {
+    wxRealPoint Transform(wxRealPoint point) const;
+    double      TransformX(double x) const { return scale * x + offset.x; }
+    double      TransformY(double y) const { return scale * y + offset.y; }
+    wxRealPoint ReverseTransform(wxRealPoint point) const {
         return (point - wxRealPoint(offset)) / scale;
     }
-    [[nodiscard]] double ReverseTransformX(double x) const { return (x - offset.x) / scale; }
-    [[nodiscard]] double ReverseTransformY(double y) const { return (y - offset.y) / scale; }
+    double ReverseTransformX(double x) const { return (x - offset.x) / scale; }
+    double ReverseTransformY(double y) const { return (y - offset.y) / scale; }
 
-    [[nodiscard]] bool IsInsideImage(wxRealPoint worldPoint) const;
+    bool IsInsideImage(wxRealPoint worldPoint) const;
 
    private:
     void Clamp();

@@ -57,7 +57,7 @@ void Document::InitializeEmptyProject() {
     }
 
     // sort pages
-    auto pred = [](const auto& page) { return page->path.filename().string(); };
+    auto pred = [](const auto& page) { return page.path.filename().string(); };
     auto comp = [](std::string_view s1, std::string_view s2) { return NaturalCompare(s1, s2) < 0; };
     std::ranges::sort(m_data->pages, comp, pred);
 
@@ -87,7 +87,7 @@ void Document::SetModified(bool modified) { m_modified = modified; }
 
 Page Document::LoadPage(size_t index) {
     assert(index < PagesSize() && "indx out of range");
-    auto& pageData = *m_data->pages[index];
+    auto& pageData = m_data->pages[index];
     return Page{*this, pageData};
 }
 

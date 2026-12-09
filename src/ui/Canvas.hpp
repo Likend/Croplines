@@ -30,9 +30,9 @@ class Canvas : public wxGLCanvas {
     Document&           GetDocument() { return GetPage().GetDocument(); }
     wxCommandProcessor* GetProcessor() { return GetDocument().GetProcessor(); }
 
-    void               Clear();
-    [[nodiscard]] bool IsLoaded() const { return m_page != nullptr; }
-    ImageScaleModel&   GetScaleModel() { return m_scaleModel.value(); }
+    void             Clear();
+    bool             IsLoaded() const { return m_page != nullptr; }
+    ImageScaleModel& GetScaleModel() { return m_scaleModel.value(); }
 
     void ZoomIn();
     void ZoomOut();

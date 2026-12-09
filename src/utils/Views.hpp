@@ -84,7 +84,7 @@ class ConcatView : public std::ranges::view_base {
         iterator1   it1;
         iterator2   it2;
 
-        [[nodiscard]] bool is_first() const { return it1 != std::ranges::end(parent->view1); }
+        bool is_first() const { return it1 != std::ranges::end(parent->view1); }
     };
 
     It begin() { return It{*this}; }
@@ -92,12 +92,3 @@ class ConcatView : public std::ranges::view_base {
 };
 
 }  // namespace croplines
-
-// #include <vector>
-// inline void test() {
-//     std::vector<int> i1;
-//     auto             c = croplines::Concat(std::views::all(i1), std::views::single(1));
-//     using it           = decltype(c.begin());
-//     static_assert(std::input_iterator<it>);
-//     static_assert(std::ranges::view<decltype(c)>);
-// }
