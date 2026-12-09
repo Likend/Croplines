@@ -25,9 +25,9 @@ struct DocumentConfig {
 
     template <class Archive>
     void serialize(Archive& archive) {
-        archive(cereal::make_nvp("border", border));
-        archive(cereal::make_nvp("filter_noise_size", filter_noise_size));
-        archive(cereal::make_nvp("output_dir", output_dir));
+        archive(CEREAL_NVP(border));
+        archive(CEREAL_NVP(filter_noise_size));
+        archive(CEREAL_NVP(output_dir));
     }
 };
 
@@ -40,8 +40,8 @@ struct PageData {
 
     template <class Archive>
     void serialize(Archive& archive) {
-        archive(cereal::make_nvp("image_path", path));
-        archive(cereal::make_nvp("crop_lines", crop_lines));
+        archive(CEREAL_NVP(path));
+        archive(CEREAL_NVP(crop_lines));
     }
 };
 
