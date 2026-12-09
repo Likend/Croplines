@@ -49,10 +49,10 @@ class Canvas : public wxGLCanvas {
 
     std::optional<ImageScaleModel> m_scaleModel;
 
-    std::unique_ptr<wxGLContext> m_glContext;
-    GLuint                       m_glTexture = 0;
-    wxImage                      m_imageDst;
-    bool                         m_isImageModified = false;
+    wxGLContext m_glContext{this};
+    GLuint      m_glTexture = 0;
+    wxImage     m_imageDst;
+    bool        m_isImageModified = false;
 
     wxScrollBar* m_hScrollBar;
     wxScrollBar* m_vScrollBar;

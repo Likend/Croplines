@@ -1,7 +1,6 @@
 #include "ui/Canvas.hpp"
 
 #include <cmath>
-#include <memory>
 #include <optional>
 
 #include <wx/glcanvas.h>
@@ -29,7 +28,6 @@ enum {
 Canvas::Canvas(wxWindow* parent, wxWindowID id)
     : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize,
                  /*style=*/wxFULL_REPAINT_ON_RESIZE),
-      m_glContext(std::make_unique<wxGLContext>(this)),
       m_hScrollBar(
           new wxScrollBar(this, scrollbarID_H, wxDefaultPosition, wxDefaultSize, wxSB_HORIZONTAL)),
       m_vScrollBar(
@@ -65,7 +63,7 @@ void Canvas::SetPage(Page& page) {
     }
     m_page = &page;
 
-    SetCurrent(*m_glContext);
+    SetCurrent(m_glContext);
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     glGenTextures(1, &m_glTexture);
     SetTextrue(m_glTexture, img.GetData(), img.GetWidth(), img.GetHeight());
@@ -150,7 +148,7 @@ void Canvas::UpdateScrollbars() {
 }
 
 void Canvas::InitGL() {
-    SetCurrent(*m_glContext);
+    SetCurrent(m_glContext);
     // 设置 OpenGL 状态
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
     glEnable(GL_DEPTH_TEST);
@@ -174,32 +172,36 @@ void Canvas::InitGL() {
 }
 
 void Canvas::UpdateProjection() {
-    wxSize size = GetClientSize();
-    if (size.GetWidth() <= 0 || size.GetHeight() <= 0) return;
+    wxSize logicalSize = GetClientSize();
+    if (logicalSize.GetWidth() <= 0 || logicalSize.GetHeight() <= 0) return;
 
-    glViewport(0, 0, size.GetWidth(), size.GetHeight());
+    wxSize physicalSize          = logicalSize * GetContentScaleFactor();
+    int    physicalHScrollHeight = static_cast<int>(m_hscrollHeight * GetContentScaleFactor());
+    int    physicalVScrollWidth  = static_cast<int>(m_vscrollWidth * GetContentScaleFactor());
+
+    glViewport(0, 0, physicalSize.GetWidth(), physicalSize.GetHeight());
 
     // 裁剪掉滑动条所在区域
     glEnable(GL_SCISSOR_TEST);
     glScissor(
         /*x     =*/0,
-        /*y     =*/m_hscrollHeight,
-        /*width =*/size.GetWidth() - m_vscrollWidth,
-        /*height=*/size.GetHeight() - m_hscrollHeight);
+        /*y     =*/physicalHScrollHeight,
+        /*width =*/physicalSize.GetWidth() - physicalVScrollWidth,
+        /*height=*/physicalSize.GetHeight() - physicalHScrollHeight);
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     glOrtho(
         /*left  =*/0,
-        /*right =*/size.GetWidth(),
-        /*bottom=*/size.GetHeight(),
+        /*right =*/logicalSize.GetWidth(),
+        /*bottom=*/logicalSize.GetHeight(),
         /*top   =*/0,  // Up side down to fit wxWidgets coordinates
         /*zNear =*/-1,
         /*zFar  =*/1);
 }
 
 void Canvas::UpdateSize() {
-    SetCurrent(*m_glContext);
+    SetCurrent(m_glContext);
     if (IsLoaded())
         GetScaleModel().OnWindowResize(GetClientSize() - wxSize{m_vscrollWidth, m_hscrollHeight});
     LayoutScrollbars();
@@ -207,7 +209,7 @@ void Canvas::UpdateSize() {
 }
 
 void Canvas::Paint() {
-    SetCurrent(*m_glContext);
+    SetCurrent(m_glContext);
 
     // 清除缓冲区
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -250,7 +252,7 @@ void Canvas::Paint() {
         }
 
         auto DrawLine = [&size, this](int width, double line_y) {
-            double w = FromDIP(width) / GetScaleModel().scale;
+            double w = width / GetScaleModel().scale;
             glBegin(GL_QUADS);
             glVertex2d(0, line_y - w);
             glVertex2d(0, line_y + w);
@@ -265,8 +267,8 @@ void Canvas::Paint() {
             int y = m_mouseCurrentPosition->y;
             y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
 
-            auto search_line = m_page->SearchNearestLine(
-                y, FromDIP(static_cast<int>(5.0 / GetScaleModel().scale) + 1));
+            auto search_line =
+                m_page->SearchNearestLine(y, static_cast<int>(5.0 / GetScaleModel().scale) + 1);
             if (search_line.has_value()) {
                 deleting_line = *search_line;
                 glColor4d(0.15, 0.58, 0.36, 0.5);
@@ -376,7 +378,7 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
     if (m_isDeleting) {
         int  threshold = static_cast<int>(5.0 / GetScaleModel().scale) + 1;
-        auto line      = m_page->SearchNearestLine(y, FromDIP(threshold));
+        auto line      = m_page->SearchNearestLine(y, threshold);
         if (line.has_value()) GetProcessor()->Submit(new EraseLineCommand{GetPage(), *line});
     } else {
         GetProcessor()->Submit(new InsertLineCommand{GetPage(), y});
