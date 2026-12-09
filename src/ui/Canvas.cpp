@@ -177,6 +177,15 @@ void Canvas::UpdateProjection() {
     if (size.GetWidth() <= 0 || size.GetHeight() <= 0) return;
 
     glViewport(0, 0, size.GetWidth(), size.GetHeight());
+
+    // 裁剪掉滑动条所在区域
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(
+        /*x     =*/0,
+        /*y     =*/m_hscrollWidth,
+        /*width =*/size.GetWidth() - m_vscrollWidth,
+        /*height=*/size.GetHeight() - m_hscrollWidth);
+
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     glOrtho(
