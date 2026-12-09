@@ -252,7 +252,7 @@ void Canvas::Paint() {
         }
 
         auto DrawLine = [&size, this](int width, double line_y) {
-            double w = width / GetScaleModel().scale;
+            double w = FromDIP(width) / GetScaleModel().scale;
             glBegin(GL_QUADS);
             glVertex2d(0, line_y - w);
             glVertex2d(0, line_y + w);
@@ -267,8 +267,8 @@ void Canvas::Paint() {
             int y = m_mouseCurrentPosition->y;
             y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
 
-            auto search_line =
-                m_page->SearchNearestLine(y, static_cast<int>(5.0 / GetScaleModel().scale) + 1);
+            auto search_line = m_page->SearchNearestLine(
+                y, FromDIP(static_cast<int>(5.0 / GetScaleModel().scale) + 1));
             if (search_line.has_value()) {
                 deleting_line = *search_line;
                 glColor4d(0.15, 0.58, 0.36, 0.5);
@@ -378,7 +378,7 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
     if (m_isDeleting) {
         int  threshold = static_cast<int>(5.0 / GetScaleModel().scale) + 1;
-        auto line      = m_page->SearchNearestLine(y, threshold);
+        auto line      = m_page->SearchNearestLine(y, FromDIP(threshold));
         if (line.has_value()) GetProcessor()->Submit(new EraseLineCommand{GetPage(), *line});
     } else {
         GetProcessor()->Submit(new InsertLineCommand{GetPage(), y});
