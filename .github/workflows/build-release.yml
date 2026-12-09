@@ -98,7 +98,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: $WX_PREFIX
-          key: ${{ runner.os }}${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ env.GCC_MAJOR }}-${{ env.GCC_TARGET }}-wx${{ env.WX_VERSION }}
+          key: ${{ runner.os }}${{ env.MACOSX_DEPLOYMENT_TARGET }}-wx${{ env.WX_VERSION }}
 
       - if: ${{ steps.cache-wxwidgets.outputs.cache-hit != 'true' }}
         name: Build and install wxWidgets
@@ -154,12 +154,10 @@ jobs:
       - name: Package app as DMG
         run: |
           set -euo pipefail
-          cmake --install build --prefix "$PWD/dist"
-          mkdir -p "$RUNNER_TEMP/dmg"
-          cp -R ./dist/Croplines.app "$RUNNER_TEMP/dmg/"
-          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          cmake --install build --prefix "./dist"
+          ln -s /Applications "./dist/Applications"
           hdiutil create -volname "Croplines" \
-            -srcfolder "$RUNNER_TEMP/dmg" \
+            -srcfolder "./dist" \
             -ov -format UDZO \
             "croplines-${{ github.ref_name }}-macos-arm64.dmg"
 
