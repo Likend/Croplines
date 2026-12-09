@@ -62,6 +62,9 @@ class Canvas : public wxGLCanvas {
     void LayoutScrollbars();
     void UpdateScrollbars();
 
+    void InitGL();
+    void UpdateProjection();
+
     void OnPaint(wxPaintEvent& event);
     void OnSize(wxSizeEvent& event);
 

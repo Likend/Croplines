@@ -6,6 +6,7 @@
 
 #include <wx/glcanvas.h>
 #include <wx/scrolbar.h>
+#include <wx/settings.h>
 #include <wx/wx.h>
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
@@ -134,7 +135,7 @@ void Canvas::UpdateScrollbars() {
     }
 }
 
-static void InitGL() {
+void Canvas::InitGL() {
     // 设置 OpenGL 状态
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
     glEnable(GL_DEPTH_TEST);
@@ -157,18 +158,20 @@ static void InitGL() {
     glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
 }
 
-static void UpdateProjection(wxSize size) {
+void Canvas::UpdateProjection() {
+    wxSize size = GetClientSize();
     if (size.GetWidth() <= 0 || size.GetHeight() <= 0) return;
+
+    int vscrollThick = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X);
+    int hscrollThick = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y);
 
     glViewport(0, 0, size.GetWidth(), size.GetHeight());
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, size.GetWidth(), size.GetHeight(), 0, -1, 1);
+    glOrtho(0, size.GetWidth() + vscrollThick, size.GetHeight() + hscrollThick, 0, -1, 1);
 }
 
 void Canvas::OnPaint(wxPaintEvent&) {
-    wxPaintDC dc(this);
-
     SetCurrent(*m_glContext);
 
     // 初始化 OpenGL（首次绘制时执行）
@@ -182,7 +185,7 @@ void Canvas::OnPaint(wxPaintEvent&) {
 
     if (IsLoaded()) {
         // 设置正交投影（模拟视口坐标系）
-        UpdateProjection(GetClientSize());
+        UpdateProjection();
 
         // 设置投影（透视投影）
         glMatrixMode(GL_MODELVIEW);
@@ -265,7 +268,7 @@ void Canvas::OnPaint(wxPaintEvent&) {
 void Canvas::OnSize(wxSizeEvent& event) {
     if (m_glContext) {
         SetCurrent(*m_glContext);
-        UpdateProjection(GetClientSize());
+        UpdateProjection();
     }
     if (IsLoaded()) GetScaleModel().OnWindowResize(event.GetSize());
     LayoutScrollbars();
