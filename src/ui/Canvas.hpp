@@ -3,7 +3,9 @@
 #include <memory>
 #include <optional>
 
+#include <wx/event.h>
 #include <wx/glcanvas.h>
+#include <wx/scrolbar.h>
 #include <wx/wx.h>
 // include wx before gl
 #ifdef __APPLE__
@@ -37,8 +39,7 @@ class Canvas : public wxGLCanvas {
     void Zoom(double scale);
 
    private:
-    bool m_isDeleting    = false;
-    bool m_isInitialized = false;
+    bool m_isDeleting = false;
 
     bool                   m_isMouseCaptured = false;
     std::optional<wxPoint> m_mouseDragStartPosition;
@@ -53,26 +54,39 @@ class Canvas : public wxGLCanvas {
     wxImage                      m_imageDst;
     bool                         m_isImageModified = false;
 
+    wxScrollBar* m_hScrollBar;
+    wxScrollBar* m_vScrollBar;
+
+    int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
+    int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
+
    private:
+    void LayoutScrollbars();
     void UpdateScrollbars();
 
-    void OnPaint(wxPaintEvent& event);
-    void OnSize(wxSizeEvent& event);
+    void InitGL();
+    void Paint();
+    void UpdateProjection();
+    void UpdateSize();
 
-    void OnMouseWheel(wxMouseEvent& event);
-    void OnMouseLeftDown(wxMouseEvent& event);
-    void OnMouseLeftUp(wxMouseEvent& event);
-    void OnMouseLeftUp(wxMouseCaptureLostEvent& event);
-    void OnMouseRightDown(wxMouseEvent& event);
-    void OnMouseRightUp(wxMouseEvent& event);
-    void OnMouseMotion(wxMouseEvent& event);
+    void OnPaint(wxPaintEvent&) { Paint(); };
+    void OnSize(wxSizeEvent&) { UpdateSize(); };
 
-    void OnScroll(wxScrollWinEvent& event);
+    void OnMouseWheel(wxMouseEvent&);
+    void OnMouseLeftDown(wxMouseEvent&);
+    void OnMouseLeftUp(wxMouseEvent&);
+    void OnMouseLeftUp(wxMouseCaptureLostEvent&);
+    void OnMouseRightDown(wxMouseEvent&);
+    void OnMouseRightUp(wxMouseEvent&);
+    void OnMouseMotion(wxMouseEvent&);
 
-    void OnKeyDown(wxKeyEvent& event);
-    void OnKeyUp(wxKeyEvent& event);
+    void OnKeyDown(wxKeyEvent&);
+    void OnKeyUp(wxKeyEvent&);
 
-    void OnKillFocus(wxFocusEvent& event);
+    void OnHScroll(wxScrollEvent&);
+    void OnVScroll(wxScrollEvent&);
+
+    void OnKillFocus(wxFocusEvent&);
 
     wxDECLARE_EVENT_TABLE();
 };
