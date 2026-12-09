@@ -177,29 +177,21 @@ void Canvas::UpdateProjection() {
     if (size.GetWidth() <= 0 || size.GetHeight() <= 0) return;
 
     glViewport(0, 0, size.GetWidth(), size.GetHeight());
-
-    // 裁剪掉滑动条所在区域
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(
-        /*x     =*/0,
-        /*y     =*/m_hscrollWidth,
-        /*width =*/size.GetWidth() - m_vscrollWidth,
-        /*height=*/size.GetHeight() - m_hscrollWidth);
-
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     glOrtho(
         /*left  =*/0,
-        /*right =*/size.GetWidth() + m_vscrollWidth,   // Spare space for scrollbar
-        /*bottom=*/size.GetHeight() + m_hscrollWidth,  // Spare space for scrollbar
-        /*top   =*/0,                                  // Up side down to fit wxWidgets coordinates
+        /*right =*/size.GetWidth(),
+        /*bottom=*/size.GetHeight(),
+        /*top   =*/0,  // Up side down to fit wxWidgets coordinates
         /*zNear =*/-1,
         /*zFar  =*/1);
 }
 
 void Canvas::UpdateSize() {
     SetCurrent(*m_glContext);
-    if (IsLoaded()) GetScaleModel().OnWindowResize(GetClientSize());
+    if (IsLoaded())
+        GetScaleModel().OnWindowResize(GetClientSize() - wxSize{m_vscrollWidth, m_hscrollWidth});
     LayoutScrollbars();
     Paint();
 }
