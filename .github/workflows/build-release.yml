@@ -8,8 +8,22 @@ permissions:
   contents: write
 
 jobs:
+  create-release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          name: Release ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+
   build-windows:
     name: Build Release (Windows)
+    needs: create-release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -53,14 +67,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          name: Release ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+          draft: true
           files: croplines-${{ github.ref_name }}-windows.zip
 
   build-macos:
     name: Build Release (macOS arm64)
+    needs: create-release
     runs-on: macos-latest
     env:
       WX_VERSION: "3.3.4"
@@ -97,7 +109,7 @@ jobs:
         id: cache-wxwidgets
         uses: actions/cache@v4
         with:
-          path: $WX_PREFIX
+          path: ${{ env.WX_PREFIX }}
           key: ${{ runner.os }}${{ env.MACOSX_DEPLOYMENT_TARGET }}-wx${{ env.WX_VERSION }}
 
       - if: ${{ steps.cache-wxwidgets.outputs.cache-hit != 'true' }}
@@ -156,7 +168,7 @@ jobs:
 
       - name: Package app as DMG
         id: create-dmg
-        uses: L-Super/create-dmg-actions@v1
+        uses: L-Super/create-dmg-actions@v1.1.0
         with:
           dmg_name: croplines-${{ github.ref_name }}-macos-arm64
           src_dir: ./dist/Croplines.app
@@ -166,8 +178,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          name: Release ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+          draft: true
           files: ${{ steps.create-dmg.outputs.dmg_path }}
