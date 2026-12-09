@@ -22,7 +22,7 @@ jobs:
           generate_release_notes: true
 
   build-windows:
-    name: Build Release (Windows)
+    name: Build Release (Windows amd64)
     needs: create-release
     runs-on: windows-latest
     steps:
@@ -60,7 +60,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd dist/bin
-          zip -r ../../croplines-${{ github.ref_name }}-windows.zip ./*
+          zip -r ../../croplines-${{ github.ref_name }}-windows-amd64.zip ./*
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -68,7 +68,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           draft: true
-          files: croplines-${{ github.ref_name }}-windows.zip
+          files: croplines-${{ github.ref_name }}-windows-amd64.zip
 
   build-macos:
     name: Build Release (macOS arm64)
