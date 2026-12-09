@@ -39,8 +39,7 @@ class Canvas : public wxGLCanvas {
     void Zoom(double scale);
 
    private:
-    bool m_isDeleting    = false;
-    bool m_isInitialized = false;
+    bool m_isDeleting = false;
 
     bool                   m_isMouseCaptured = false;
     std::optional<wxPoint> m_mouseDragStartPosition;
@@ -66,26 +65,28 @@ class Canvas : public wxGLCanvas {
     void UpdateScrollbars();
 
     void InitGL();
+    void Paint();
     void UpdateProjection();
+    void UpdateSize();
 
-    void OnPaint(wxPaintEvent& event);
-    void OnSize(wxSizeEvent& event);
+    void OnPaint(wxPaintEvent&) { Paint(); };
+    void OnSize(wxSizeEvent&) { UpdateSize(); };
 
-    void OnMouseWheel(wxMouseEvent& event);
-    void OnMouseLeftDown(wxMouseEvent& event);
-    void OnMouseLeftUp(wxMouseEvent& event);
-    void OnMouseLeftUp(wxMouseCaptureLostEvent& event);
-    void OnMouseRightDown(wxMouseEvent& event);
-    void OnMouseRightUp(wxMouseEvent& event);
-    void OnMouseMotion(wxMouseEvent& event);
+    void OnMouseWheel(wxMouseEvent&);
+    void OnMouseLeftDown(wxMouseEvent&);
+    void OnMouseLeftUp(wxMouseEvent&);
+    void OnMouseLeftUp(wxMouseCaptureLostEvent&);
+    void OnMouseRightDown(wxMouseEvent&);
+    void OnMouseRightUp(wxMouseEvent&);
+    void OnMouseMotion(wxMouseEvent&);
 
-    void OnKeyDown(wxKeyEvent& event);
-    void OnKeyUp(wxKeyEvent& event);
+    void OnKeyDown(wxKeyEvent&);
+    void OnKeyUp(wxKeyEvent&);
 
-    void OnHScroll(wxScrollEvent& event);
-    void OnVScroll(wxScrollEvent& event);
+    void OnHScroll(wxScrollEvent&);
+    void OnVScroll(wxScrollEvent&);
 
-    void OnKillFocus(wxFocusEvent& event);
+    void OnKillFocus(wxFocusEvent&);
 
     wxDECLARE_EVENT_TABLE();
 };

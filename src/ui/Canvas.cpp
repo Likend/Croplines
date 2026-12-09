@@ -35,6 +35,7 @@ Canvas::Canvas(wxWindow* parent, wxWindowID id)
           new wxScrollBar(this, scrollbarID_V, wxDefaultPosition, wxDefaultSize, wxSB_VERTICAL)) {
     LayoutScrollbars();
     UpdateScrollbars();
+    InitGL();
 }
 
 Canvas::~Canvas() {
@@ -67,39 +68,39 @@ void Canvas::SetPage(Page& page) {
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     glGenTextures(1, &m_glTexture);
     SetTextrue(m_glTexture, img.GetData(), img.GetWidth(), img.GetHeight());
-    Refresh();
+    Paint();
 }
 
 void Canvas::Clear() {
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     m_page = nullptr;
     m_scaleModel.reset();
-    Refresh();
+    Paint();
 }
 
 void Canvas::ZoomIn() {
     if (!IsLoaded()) return;
     GetScaleModel().Scale(ImageScaleModel::ZOOM_IN_RATE);
-    Refresh();
+    Paint();
 }
 
 void Canvas::ZoomOut() {
     if (!IsLoaded()) return;
     GetScaleModel().Scale(ImageScaleModel::ZOOM_OUT_RATE);
-    Refresh();
+    Paint();
 }
 
 void Canvas::ZoomFit() {
     if (!IsLoaded()) return;
     GetScaleModel().ScaleTo(GetScaleModel().GetScaleSuitesPage());
     GetScaleModel().MoveToCenter();
-    Refresh();
+    Paint();
 }
 
 void Canvas::Zoom(double scale) {
     if (IsLoaded()) {
         GetScaleModel().ScaleTo(scale);
-        Refresh();
+        Paint();
     }
 }
 
@@ -148,6 +149,7 @@ void Canvas::UpdateScrollbars() {
 }
 
 void Canvas::InitGL() {
+    SetCurrent(*m_glContext);
     // 设置 OpenGL 状态
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
     glEnable(GL_DEPTH_TEST);
@@ -195,14 +197,15 @@ void Canvas::UpdateProjection() {
         /*zFar  =*/1);
 }
 
-void Canvas::OnPaint(wxPaintEvent&) {
+void Canvas::UpdateSize() {
     SetCurrent(*m_glContext);
+    if (IsLoaded()) GetScaleModel().OnWindowResize(GetClientSize());
+    LayoutScrollbars();
+    Paint();
+}
 
-    // 初始化 OpenGL（首次绘制时执行）
-    if (!m_isInitialized) {
-        InitGL();
-        m_isInitialized = true;
-    }
+void Canvas::Paint() {
+    SetCurrent(*m_glContext);
 
     // 清除缓冲区
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -289,16 +292,6 @@ void Canvas::OnPaint(wxPaintEvent&) {
     SwapBuffers();
 }
 
-void Canvas::OnSize(wxSizeEvent& event) {
-    if (m_glContext) {
-        SetCurrent(*m_glContext);
-        UpdateProjection();
-    }
-    if (IsLoaded()) GetScaleModel().OnWindowResize(event.GetSize());
-    LayoutScrollbars();
-    Refresh();
-}
-
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
@@ -309,7 +302,7 @@ void Canvas::OnMouseWheel(wxMouseEvent& event) {
         factor = ImageScaleModel::ZOOM_OUT_RATE;
     }
     GetScaleModel().Scale(factor, event.GetPosition());
-    Refresh();
+    Paint();
 }
 
 void Canvas::OnMouseLeftDown(wxMouseEvent& event) {
@@ -386,7 +379,7 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     } else {
         GetProcessor()->Submit(new InsertLineCommand{GetPage(), y});
     }
-    Refresh();
+    Paint();
 }
 
 void Canvas::OnMouseMotion(wxMouseEvent& event) {
@@ -397,17 +390,17 @@ void Canvas::OnMouseMotion(wxMouseEvent& event) {
         auto dr = mouse_drag - *m_mouseDragStartPosition;
         GetScaleModel().Move(dr);
         *m_mouseDragStartPosition = mouse_drag;
-        Refresh();
+        Paint();
     }
 
     // if mouse inside image
     wxPoint mouse_position = event.GetPosition();
     if (GetScaleModel().IsInsideImage(mouse_position)) {
         m_mouseCurrentPosition = mouse_position;
-        Refresh();
+        Paint();
     } else if (m_mouseCurrentPosition) {
         m_mouseCurrentPosition = std::nullopt;
-        Refresh();
+        Paint();
     }
 }
 
@@ -418,7 +411,7 @@ void Canvas::OnKeyUp(wxKeyEvent& event) {
         case 'D':
             if (m_isDeleting) {
                 m_isDeleting = false;
-                Refresh();
+                Paint();
             }
             break;
     }
@@ -431,7 +424,7 @@ void Canvas::OnKeyDown(wxKeyEvent& event) {
         case 'D':
             if (!m_isDeleting) {
                 m_isDeleting = true;
-                Refresh();
+                Paint();
             }
             break;
     }
@@ -442,7 +435,7 @@ void Canvas::OnKillFocus(wxFocusEvent& event) {
 
     if (m_isDeleting) {
         m_isDeleting = false;
-        Refresh();
+        Paint();
     }
     if (m_isMouseCaptured) {
         ReleaseMouse();
@@ -455,14 +448,14 @@ void Canvas::OnHScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetX = -event.GetPosition();
     GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().offset.x, 0));
-    Refresh();
+    Paint();
 }
 
 void Canvas::OnVScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetY = -event.GetPosition();
     GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().offset.y));
-    Refresh();
+    Paint();
 }
 
 // clang-format off
