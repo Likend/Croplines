@@ -27,7 +27,8 @@ enum {
 }
 
 Canvas::Canvas(wxWindow* parent, wxWindowID id)
-    : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE),
+    : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize,
+                 /*style=*/wxFULL_REPAINT_ON_RESIZE),
       m_glContext(std::make_unique<wxGLContext>(this)),
       m_hScrollBar(
           new wxScrollBar(this, scrollbarID_H, wxDefaultPosition, wxDefaultSize, wxSB_HORIZONTAL)),

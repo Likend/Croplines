@@ -54,8 +54,8 @@ class Canvas : public wxGLCanvas {
     wxImage                      m_imageDst;
     bool                         m_isImageModified = false;
 
-    wxScrollBar* m_hScrollBar = nullptr;
-    wxScrollBar* m_vScrollBar = nullptr;
+    wxScrollBar* m_hScrollBar;
+    wxScrollBar* m_vScrollBar;
 
     int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
     int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
