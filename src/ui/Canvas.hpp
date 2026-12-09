@@ -3,7 +3,9 @@
 #include <memory>
 #include <optional>
 
+#include <wx/event.h>
 #include <wx/glcanvas.h>
+#include <wx/scrolbar.h>
 #include <wx/wx.h>
 // include wx before gl
 #ifdef __APPLE__
@@ -53,7 +55,11 @@ class Canvas : public wxGLCanvas {
     wxImage                      m_imageDst;
     bool                         m_isImageModified = false;
 
+    wxScrollBar* m_hScrollBar = nullptr;
+    wxScrollBar* m_vScrollBar = nullptr;
+
    private:
+    void LayoutScrollbars();
     void UpdateScrollbars();
 
     void OnPaint(wxPaintEvent& event);
@@ -67,10 +73,11 @@ class Canvas : public wxGLCanvas {
     void OnMouseRightUp(wxMouseEvent& event);
     void OnMouseMotion(wxMouseEvent& event);
 
-    void OnScroll(wxScrollWinEvent& event);
-
     void OnKeyDown(wxKeyEvent& event);
     void OnKeyUp(wxKeyEvent& event);
+
+    void OnHScroll(wxScrollEvent& event);
+    void OnVScroll(wxScrollEvent& event);
 
     void OnKillFocus(wxFocusEvent& event);
 

@@ -5,22 +5,35 @@
 #include <optional>
 
 #include <wx/glcanvas.h>
+#include <wx/scrolbar.h>
 #include <wx/wx.h>
+#ifdef __APPLE__
+#include <OpenGL/gl.h>
+#else
+#include <GL/gl.h>
+#endif
 
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
 
 using namespace croplines;
 
-Canvas::Canvas(wxWindow* parent, wxWindowID id)
-    : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize,
-                 wxFULL_REPAINT_ON_RESIZE | wxVSCROLL | wxHSCROLL),
-      m_glContext(std::make_unique<wxGLContext>(this)) {
-    AlwaysShowScrollbars();
+namespace {
+enum {
+    scrollbarID_H = 2000,
+    scrollbarID_V,
+};
+}
 
-    // disable on default
-    SetScrollbar(wxHORIZONTAL, -1, -1, -1);
-    SetScrollbar(wxVERTICAL, -1, -1, -1);
+Canvas::Canvas(wxWindow* parent, wxWindowID id)
+    : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE),
+      m_glContext(std::make_unique<wxGLContext>(this)),
+      m_hScrollBar(
+          new wxScrollBar(this, scrollbarID_H, wxDefaultPosition, wxDefaultSize, wxSB_HORIZONTAL)),
+      m_vScrollBar(
+          new wxScrollBar(this, scrollbarID_V, wxDefaultPosition, wxDefaultSize, wxSB_VERTICAL)) {
+    LayoutScrollbars();
+    UpdateScrollbars();
 }
 
 Canvas::~Canvas() {
@@ -89,23 +102,35 @@ void Canvas::Zoom(double scale) {
     }
 }
 
+void Canvas::LayoutScrollbars() {
+    const wxSize c   = GetClientSize();
+    const int    sbH = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
+    const int    sbW = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
+
+    m_hScrollBar->SetSize(0, c.GetHeight() - sbH, c.GetWidth() - sbW, sbH);
+    m_vScrollBar->SetSize(c.GetWidth() - sbW, 0, sbW, c.GetHeight() - sbH);
+}
+
 void Canvas::UpdateScrollbars() {
     if (!IsLoaded()) {
-        SetScrollbar(wxHORIZONTAL, -1, -1, -1);
-        SetScrollbar(wxVERTICAL, -1, -1, -1);
+        m_hScrollBar->Enable(false);
+        m_vScrollBar->Enable(false);
         return;
     }
-    if (GetScaleModel().scaledSize.GetWidth() > GetScaleModel().windowSize.GetWidth()) {
-        SetScrollbar(wxHORIZONTAL, -GetScaleModel().offset.x, GetScaleModel().windowSize.GetWidth(),
-                     GetScaleModel().scaledSize.GetWidth());
+    auto& model = GetScaleModel();
+    if (model.scaledSize.GetWidth() > model.windowSize.GetWidth()) {
+        m_hScrollBar->SetScrollbar(-model.offset.x, model.windowSize.GetWidth(),
+                                   model.scaledSize.GetWidth(), model.windowSize.GetWidth());
+        m_hScrollBar->Enable(true);
     } else {
-        SetScrollbar(wxHORIZONTAL, -1, -1, -1);
+        m_hScrollBar->Enable(false);
     }
-    if (GetScaleModel().scaledSize.GetHeight() > GetScaleModel().windowSize.GetHeight()) {
-        SetScrollbar(wxVERTICAL, -GetScaleModel().offset.y, GetScaleModel().windowSize.GetHeight(),
-                     GetScaleModel().scaledSize.GetHeight());
+    if (model.scaledSize.GetHeight() > model.windowSize.GetHeight()) {
+        m_vScrollBar->SetScrollbar(-model.offset.y, model.windowSize.GetHeight(),
+                                   model.scaledSize.GetHeight(), model.windowSize.GetHeight());
+        m_vScrollBar->Enable(true);
     } else {
-        SetScrollbar(wxVERTICAL, -1, -1, -1);
+        m_vScrollBar->Enable(false);
     }
 }
 
@@ -206,7 +231,7 @@ void Canvas::OnPaint(wxPaintEvent&) {
         std::optional<int> deleting_line;
         if (m_isDeleting && m_mouseCurrentPosition) {
             int y = m_mouseCurrentPosition->y;
-            y     = std::lround(GetScaleModel().ReverseTransformY(y));
+            y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
 
             auto search_line = m_page->SearchNearestLine(
                 y, FromDIP(static_cast<int>(5.0 / GetScaleModel().scale) + 1));
@@ -243,6 +268,7 @@ void Canvas::OnSize(wxSizeEvent& event) {
         UpdateProjection(GetClientSize());
     }
     if (IsLoaded()) GetScaleModel().OnWindowResize(event.GetSize());
+    LayoutScrollbars();
     Refresh();
 }
 
@@ -325,7 +351,7 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     if (!GetScaleModel().IsInsideImage(mousePosition)) return;
 
     int y = mousePosition.y;
-    y     = std::lround(GetScaleModel().ReverseTransformY(y));
+    y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
     if (m_isDeleting) {
         int  threshold = static_cast<int>(5.0 / GetScaleModel().scale) + 1;
         auto line      = m_page->SearchNearestLine(y, FromDIP(threshold));
@@ -355,30 +381,6 @@ void Canvas::OnMouseMotion(wxMouseEvent& event) {
     } else if (m_mouseCurrentPosition) {
         m_mouseCurrentPosition = std::nullopt;
         Refresh();
-    }
-}
-
-void Canvas::OnScroll(wxScrollWinEvent& event) {
-    if (!IsLoaded()) return;
-
-    const unsigned orientation = static_cast<unsigned>(event.GetOrientation()) & wxORIENTATION_MASK;
-    switch (orientation & wxORIENTATION_MASK) {
-        case wxHORIZONTAL: {
-            const int pos0 = GetScrollPos(wxHORIZONTAL);
-            const int pos1 = event.GetPosition();
-            GetScaleModel().Move(wxPoint{pos0 - pos1, 0});
-            Refresh();
-            return;
-        }
-        case wxVERTICAL: {
-            const int pos0 = GetScrollPos(wxVERTICAL);
-            const int pos1 = event.GetPosition();
-            GetScaleModel().Move(wxPoint{0, pos0 - pos1});
-            Refresh();
-            return;
-        }
-        default:
-            return;  // ignore other orientations
     }
 }
 
@@ -422,6 +424,20 @@ void Canvas::OnKillFocus(wxFocusEvent& event) {
     event.Skip();
 }
 
+void Canvas::OnHScroll(wxScrollEvent& event) {
+    if (!IsLoaded()) return;
+    int newOffsetX = -event.GetPosition();
+    GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().offset.x, 0));
+    Refresh();
+}
+
+void Canvas::OnVScroll(wxScrollEvent& event) {
+    if (!IsLoaded()) return;
+    int newOffsetY = -event.GetPosition();
+    GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().offset.y));
+    Refresh();
+}
+
 // clang-format off
 wxBEGIN_EVENT_TABLE(Canvas, wxPanel)
     EVT_PAINT(Canvas::OnPaint)
@@ -435,10 +451,11 @@ wxBEGIN_EVENT_TABLE(Canvas, wxPanel)
     EVT_MOUSE_CAPTURE_LOST(Canvas::OnMouseLeftUp)
     EVT_MOTION(Canvas::OnMouseMotion)
 
-    EVT_SCROLLWIN(Canvas::OnScroll)
-
     EVT_KEY_DOWN(Canvas::OnKeyDown)
     EVT_KEY_UP(Canvas::OnKeyUp)
+
+    EVT_COMMAND_SCROLL(scrollbarID_H, Canvas::OnHScroll)
+    EVT_COMMAND_SCROLL(scrollbarID_V, Canvas::OnVScroll)
 
     EVT_KILL_FOCUS(Canvas::OnKillFocus)
 wxEND_EVENT_TABLE();
