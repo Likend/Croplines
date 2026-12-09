@@ -54,12 +54,12 @@ struct deref_range {
 };
 }  // namespace detail
 
-class PageDataList : private std::vector<std::unique_ptr<PageData>> {
+class PageList : private std::vector<std::unique_ptr<PageData>> {
    private:
     using base_type = std::vector<std::unique_ptr<PageData>>;
 
    public:
-    PageDataList(size_t capacity = 0) { reserve(capacity); }
+    PageList(size_t capacity = 0) { reserve(capacity); }
 
    private:
     template <bool Const, typename T>
@@ -68,7 +68,7 @@ class PageDataList : private std::vector<std::unique_ptr<PageData>> {
     template <bool Const>
     using range_t = std::invoke_result_t<detail::deref_range, may_be_const_t<Const, base_type>&>;
     template <bool Const>
-    static auto range_impl(may_be_const_t<Const, PageDataList>& self) {
+    static auto range_impl(may_be_const_t<Const, PageList>& self) {
         return detail::deref_range()(static_cast<may_be_const_t<Const, base_type>&>(self));
     }
 
@@ -127,7 +127,7 @@ class PageDataList : private std::vector<std::unique_ptr<PageData>> {
 
 struct DocumentData {
     DocumentConfig config;
-    PageDataList   pages;
+    PageList       pages;
 
     template <class Archive>
     void serialize(Archive& ar) {
