@@ -104,34 +104,46 @@ void Canvas::Zoom(double scale) {
 }
 
 void Canvas::LayoutScrollbars() {
-    const wxSize c   = GetClientSize();
-    const int    sbH = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
-    const int    sbW = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
+    const wxSize size = GetClientSize();
 
-    m_hScrollBar->SetSize(0, c.GetHeight() - sbH, c.GetWidth() - sbW, sbH);
-    m_vScrollBar->SetSize(c.GetWidth() - sbW, 0, sbW, c.GetHeight() - sbH);
+    m_hScrollBar->SetSize(
+        /*x     =*/0,
+        /*y     =*/size.GetHeight() - m_hscrollWidth,
+        /*width =*/size.GetWidth() - m_vscrollWidth,
+        /*height=*/m_hscrollWidth);
+    m_vScrollBar->SetSize(
+        /*x     =*/size.GetWidth() - m_vscrollWidth,
+        /*y     =*/0,
+        /*width =*/m_vscrollWidth,
+        /*height=*/size.GetHeight() - m_hscrollWidth);
 }
 
 void Canvas::UpdateScrollbars() {
     if (!IsLoaded()) {
-        m_hScrollBar->Enable(false);
-        m_vScrollBar->Enable(false);
+        m_hScrollBar->Disable();
+        m_vScrollBar->Disable();
         return;
     }
     auto& model = GetScaleModel();
     if (model.scaledSize.GetWidth() > model.windowSize.GetWidth()) {
-        m_hScrollBar->SetScrollbar(-model.offset.x, model.windowSize.GetWidth(),
-                                   model.scaledSize.GetWidth(), model.windowSize.GetWidth());
-        m_hScrollBar->Enable(true);
+        m_hScrollBar->SetScrollbar(
+            /*position=*/-model.offset.x,
+            /*thumbSize=*/model.windowSize.GetWidth(),
+            /*range    =*/model.scaledSize.GetWidth(),
+            /*pageSize =*/model.windowSize.GetWidth());
+        m_hScrollBar->Enable();
     } else {
-        m_hScrollBar->Enable(false);
+        m_hScrollBar->Disable();
     }
     if (model.scaledSize.GetHeight() > model.windowSize.GetHeight()) {
-        m_vScrollBar->SetScrollbar(-model.offset.y, model.windowSize.GetHeight(),
-                                   model.scaledSize.GetHeight(), model.windowSize.GetHeight());
-        m_vScrollBar->Enable(true);
+        m_vScrollBar->SetScrollbar(
+            /*position=*/-model.offset.y,
+            /*thumbSize=*/model.windowSize.GetHeight(),
+            /*range    =*/model.scaledSize.GetHeight(),
+            /*pageSize =*/model.windowSize.GetHeight());
+        m_vScrollBar->Enable();
     } else {
-        m_vScrollBar->Enable(false);
+        m_vScrollBar->Disable();
     }
 }
 
@@ -162,13 +174,16 @@ void Canvas::UpdateProjection() {
     wxSize size = GetClientSize();
     if (size.GetWidth() <= 0 || size.GetHeight() <= 0) return;
 
-    int vscrollThick = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X);
-    int hscrollThick = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y);
-
     glViewport(0, 0, size.GetWidth(), size.GetHeight());
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, size.GetWidth() + vscrollThick, size.GetHeight() + hscrollThick, 0, -1, 1);
+    glOrtho(
+        /*left  =*/0,
+        /*right =*/size.GetWidth() + m_vscrollWidth,   // Spare space for scrollbar
+        /*bottom=*/size.GetHeight() + m_hscrollWidth,  // Spare space for scrollbar
+        /*top   =*/0,
+        /*zNear =*/-1,
+        /*zFar  =*/1);
 }
 
 void Canvas::OnPaint(wxPaintEvent&) {
