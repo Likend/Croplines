@@ -6,11 +6,8 @@
 #include <format>
 #include <iostream>
 #include <iterator>
-#include <memory>
 #include <utility>
 #include <vector>
-
-// #include <thread>
 
 #include <wx/aboutdlg.h>
 #include <wx/aui/framemanager.h>
@@ -180,9 +177,8 @@ void MainFrame::SyncUIPageListPanel() {
     if (m_doc.IsLoad() && m_doc.PagesSize() != 0) {
         std::vector<wxString> file_names;
         file_names.reserve(m_doc.PagesSize());
-        std::ranges::transform(
-            m_doc.GetData().pages, std::back_inserter(file_names),
-            [](const std::unique_ptr<PageData>& page) { return wxString(page->path.filename()); });
+        std::ranges::transform(m_doc.GetData().pages, std::back_inserter(file_names),
+                               [](const PageData& page) { return wxString(page.path.filename()); });
 
         m_pageListPanel->Set(file_names);
     }
