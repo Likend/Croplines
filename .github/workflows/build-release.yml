@@ -151,15 +151,15 @@ jobs:
       - name: Build Croplines
         run: cmake --build build --parallel
 
+      - name: Install Croplines
+        run: cmake --install build --prefix "./dist"
+
       - name: Package app as DMG
-        run: |
-          set -euo pipefail
-          cmake --install build --prefix "./dist"
-          ln -s /Applications "./dist/Applications"
-          hdiutil create -volname "Croplines" \
-            -srcfolder "./dist" \
-            -ov -format UDZO \
-            "croplines-${{ github.ref_name }}-macos-arm64.dmg"
+        id: create-dmg
+        uses: L-Super/create-dmg-actions@v1
+        with:
+          dmg_name: croplines-${{ github.ref_name }}-macos-arm64
+          src_dir: ./dist/Croplines.app
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -170,4 +170,4 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: true
-          files: croplines-${{ github.ref_name }}-macos-arm64.dmg
+          files: ${{ steps.create-dmg.outputs.dmg_path }}
