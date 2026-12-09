@@ -171,35 +171,6 @@ void Canvas::InitGL() {
     glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
 }
 
-void Canvas::UpdateProjection() {
-    wxSize logicalSize = GetClientSize();
-    if (logicalSize.GetWidth() <= 0 || logicalSize.GetHeight() <= 0) return;
-
-    wxSize physicalSize          = logicalSize * GetContentScaleFactor();
-    int    physicalHScrollHeight = static_cast<int>(m_hscrollHeight * GetContentScaleFactor());
-    int    physicalVScrollWidth  = static_cast<int>(m_vscrollWidth * GetContentScaleFactor());
-
-    glViewport(0, 0, physicalSize.GetWidth(), physicalSize.GetHeight());
-
-    // 裁剪掉滑动条所在区域
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(
-        /*x     =*/0,
-        /*y     =*/physicalHScrollHeight,
-        /*width =*/physicalSize.GetWidth() - physicalVScrollWidth,
-        /*height=*/physicalSize.GetHeight() - physicalHScrollHeight);
-
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    glOrtho(
-        /*left  =*/0,
-        /*right =*/logicalSize.GetWidth(),
-        /*bottom=*/logicalSize.GetHeight(),
-        /*top   =*/0,  // Up side down to fit wxWidgets coordinates
-        /*zNear =*/-1,
-        /*zFar  =*/1);
-}
-
 void Canvas::UpdateSize() {
     SetCurrent(m_glContext);
     if (IsLoaded())
@@ -208,6 +179,35 @@ void Canvas::UpdateSize() {
     Paint();
 }
 
+/**
+ * Multiple pixel systems would be used in following contents:
+ *   - Physical pixels:
+ *     Device real pixel, the same unit of OpenGL frame buffer.
+ *   - Logical pixels:
+ *     Pixel unit in wxWidgets.
+ *   - DIP (Device Independent Pixel):
+ *     Abstract unit fixed to 1/96 inch.
+ *
+ * Relationships among pixel systems:
+ *   - PhysicalPixels = LogicalPixels * wxGLCanvas::GetContentScaleFactor()
+ *   - LogicalPixels  = wxWindow::FromDIP(DIP)
+ *
+ * Coordindates systems:
+ * - OpenGL:
+ *   Start from left-bottom of the window (0, 0) to right-top of the window (1, 1).
+ * - wxWidgets:
+ *   Start from left-top of the window (0, 0)
+ *   to right-bottom of the window (clientWidth, clientHeight).
+ * - Image:
+ *   Start from left-top of the image (0, 0)
+ *   to right-bottom of the image (imageWidth, imageHeight).
+ *   Images could have offsets and scales related to their client window.
+ *
+ * The whole coordindates transformation includes 2 steps:
+ * 1. Transform OpenGL coordinates to wxWidgets coordinates, using `glOrtho`
+ * 2. Transform wxWidgets coordinates to an image one, using `glTranslated` and `glScaled`.
+ *    Paramaters such as offsets and scales are monitored by helper class `ImageScaleModel`.
+ */
 void Canvas::Paint() {
     SetCurrent(m_glContext);
 
@@ -215,8 +215,34 @@ void Canvas::Paint() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     if (IsLoaded()) {
+        wxSize logicalSize = GetClientSize();
+        if (logicalSize.GetWidth() <= 0 || logicalSize.GetHeight() <= 0) return;
+
+        wxSize physicalSize          = logicalSize * GetContentScaleFactor();
+        int    physicalHScrollHeight = static_cast<int>(m_hscrollHeight * GetContentScaleFactor());
+        int    physicalVScrollWidth  = static_cast<int>(m_vscrollWidth * GetContentScaleFactor());
+
+        glViewport(0, 0, physicalSize.GetWidth(), physicalSize.GetHeight());
+
+        // 裁剪掉滑动条所在区域
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(
+            /*x     =*/0,
+            /*y     =*/physicalHScrollHeight,
+            /*width =*/physicalSize.GetWidth() - physicalVScrollWidth,
+            /*height=*/physicalSize.GetHeight() - physicalHScrollHeight);
+        // From here we don't need to use physical pixel any more
+
         // 设置正交投影（模拟视口坐标系）
-        UpdateProjection();
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(
+            /*left  =*/0,
+            /*right =*/logicalSize.GetWidth(),
+            /*bottom=*/logicalSize.GetHeight(),
+            /*top   =*/0,  // Up side down
+            /*zNear =*/-1,
+            /*zFar  =*/1);
 
         // 设置投影（透视投影）
         glMatrixMode(GL_MODELVIEW);
@@ -261,7 +287,7 @@ void Canvas::Paint() {
             glEnd();
         };
 
-        // draw crop lines
+        // Draw cropped lines
         std::optional<int> deleting_line;
         if (m_isDeleting && m_mouseCurrentPosition) {
             int y = m_mouseCurrentPosition->y;
@@ -282,7 +308,7 @@ void Canvas::Paint() {
             DrawLine(2, line);
         }
 
-        // draw mouse line
+        // Draw mouse-hovering lines
         if (m_mouseCurrentPosition) {
             if (m_isDeleting)
                 glColor4d(0.90, 0.08, 0, 0.5);
