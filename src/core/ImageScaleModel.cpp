@@ -68,7 +68,7 @@ void ImageScaleModel::OnWindowResize(wxSize windowSizeNew) {
 }
 
 void ImageScaleModel::OnImageResize(wxSize imageSizeNew) {
-    offset += (imageSize - imageSizeNew) / 2;
+    offset += (imageSize - imageSizeNew) / 2 * scale;
     imageSize  = imageSizeNew;
     scaledSize = scale * imageSize;
     Clamp();
