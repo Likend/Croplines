@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
 #include <optional>
 
 #include <wx/event.h>
@@ -25,6 +24,8 @@ class Canvas : public wxGLCanvas {
     ~Canvas() override;
     void  SetPage(Page& page);
     Page& GetPage() { return *m_page; }
+
+    wxSize GetContentSize() const;
 
     Document&           GetDocument() { return GetPage().GetDocument(); }
     wxCommandProcessor* GetProcessor() { return GetDocument().GetProcessor(); }

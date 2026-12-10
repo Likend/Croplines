@@ -59,7 +59,7 @@ void Canvas::SetPage(Page& page) {
     if (IsLoaded()) {
         GetScaleModel().OnImageResize(img.GetSize());
     } else {
-        m_scaleModel = ImageScaleModel{img.GetSize(), GetClientSize()};
+        m_scaleModel = ImageScaleModel{img.GetSize(), GetContentSize()};
     }
     m_page = &page;
 
@@ -68,6 +68,10 @@ void Canvas::SetPage(Page& page) {
     glGenTextures(1, &m_glTexture);
     SetTextrue(m_glTexture, img.GetData(), img.GetWidth(), img.GetHeight());
     Paint();
+}
+
+wxSize Canvas::GetContentSize() const {
+    return GetClientSize() - wxSize{m_vscrollWidth, m_hscrollHeight};
 }
 
 void Canvas::Clear() {
@@ -104,18 +108,18 @@ void Canvas::Zoom(double scale) {
 }
 
 void Canvas::LayoutScrollbars() {
-    const wxSize size = GetClientSize();
+    const wxSize size = GetContentSize();
 
     m_hScrollBar->SetSize(
         /*x     =*/0,
-        /*y     =*/size.GetHeight() - m_hscrollHeight,
-        /*width =*/size.GetWidth() - m_vscrollWidth,
+        /*y     =*/size.GetHeight(),
+        /*width =*/size.GetWidth(),
         /*height=*/m_hscrollHeight);
     m_vScrollBar->SetSize(
-        /*x     =*/size.GetWidth() - m_vscrollWidth,
+        /*x     =*/size.GetWidth(),
         /*y     =*/0,
         /*width =*/m_vscrollWidth,
-        /*height=*/size.GetHeight() - m_hscrollHeight);
+        /*height=*/size.GetHeight());
 }
 
 void Canvas::UpdateScrollbars() {
@@ -173,8 +177,7 @@ void Canvas::InitGL() {
 
 void Canvas::UpdateSize() {
     SetCurrent(m_glContext);
-    if (IsLoaded())
-        GetScaleModel().OnWindowResize(GetClientSize() - wxSize{m_vscrollWidth, m_hscrollHeight});
+    if (IsLoaded()) GetScaleModel().OnWindowResize(GetContentSize());
     LayoutScrollbars();
     Paint();
 }
