@@ -13,7 +13,7 @@ class ImageScaleModel {
 
     wxSize imageSize;
     wxSize windowSize;
-    wxSize scaledSize;
+    wxSize scaledSize;  // keep sync with imageSize * scale;
     // matrix trans
     // [[scale,  0,      offset_x,
     //   0,      scale,  offset_y ]]
@@ -21,8 +21,7 @@ class ImageScaleModel {
     wxPoint offset;
 
     ImageScaleModel(wxSize imageSize, wxSize windowSize, double scale);
-    ImageScaleModel(wxSize imageSize, wxSize windowSize)
-        : ImageScaleModel(imageSize, windowSize, GetScaleSuitesPage()) {}
+    ImageScaleModel(wxSize imageSize, wxSize windowSize);
 
     void Scale(double factor, wxPoint center);
     void Scale(double factor) { Scale(factor, wxPoint{} + windowSize / 2); }
