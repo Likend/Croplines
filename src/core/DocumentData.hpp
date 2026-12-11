@@ -2,18 +2,16 @@
 
 #include <cstddef>
 #include <filesystem>
-#include <memory>
-#include <ranges>
 #include <set>
 #include <string>
-#include <type_traits>
 #include <utility>
-#include <vector>
 
 #include <cereal/cereal.hpp>
 #include <cereal/details/helpers.hpp>
 #include <cereal/types/set.hpp>
 #include <cereal/types/vector.hpp>
+
+#include "utils/BoxedVector.hpp"
 
 namespace croplines {
 struct DocumentConfig {
@@ -45,64 +43,9 @@ struct PageData {
     }
 };
 
-namespace detail {
-struct deref_range {
-    template <class Range>
-    auto operator()(Range& r) const {
-        return r | std::views::transform([](auto& p) -> decltype(auto) { return *p; });
-    }
-};
-}  // namespace detail
-
-class PageList : private std::vector<std::unique_ptr<PageData>> {
-   private:
-    using base_type = std::vector<std::unique_ptr<PageData>>;
-
+class PageList : public BoxedVector<PageData> {
    public:
     PageList(size_t capacity = 0) { reserve(capacity); }
-
-   private:
-    template <bool Const, typename T>
-    using constable_t = std::conditional_t<Const, const T, T>;
-
-    template <bool Const>
-    using range_t = std::invoke_result_t<detail::deref_range, constable_t<Const, base_type>&>;
-    template <bool Const>
-    static auto range_impl(constable_t<Const, PageList>& self) {
-        return detail::deref_range()(static_cast<constable_t<Const, base_type>&>(self));
-    }
-
-    range_t<false> range() { return range_impl<false>(*this); }
-    range_t<true>  range() const { return range_impl<true>(*this); }
-
-    using iterator       = decltype(std::declval<range_t<false>>().begin());
-    using const_iterator = decltype(std::declval<range_t<true>>().cbegin());
-
-   public:
-    iterator       begin() { return range().begin(); }
-    const_iterator begin() const { return range().cbegin(); }
-    const_iterator cbegin() const { return range().cbegin(); }
-    iterator       end() { return range().end(); }
-    const_iterator end() const { return range().cend(); }
-    const_iterator cend() const { return range().cend(); }
-
-    using base_type::empty;
-    using base_type::size;
-
-    using base_type::push_back;
-
-    template <typename... ArgsT>
-    PageData& emplace_back(ArgsT&&... args) {
-        return *base_type::emplace_back(std::make_unique<PageData>(std::forward<ArgsT>(args)...));
-    }
-    template <typename... ArgsT>
-    PageData& emplace(const_iterator position, ArgsT&&... args) {
-        return *base_type::emplace(position.base(),
-                                   std::make_unique<PageData>(std::forward<ArgsT>(args)...));
-    }
-
-    PageData&       operator[](size_t i) { return *base_type::operator[](i); }
-    const PageData& operator[](size_t i) const { return *base_type::operator[](i); }
 
     template <class Archive>
     void save(Archive& ar) const {

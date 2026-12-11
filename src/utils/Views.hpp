@@ -1,3 +1,5 @@
+#pragma once
+
 #include <concepts>
 #include <cstddef>
 #include <iterator>
@@ -91,4 +93,25 @@ class ConcatView : public std::ranges::view_base {
     It end() { return It{*this, std::ranges::end(view1), std::ranges::end(view2)}; }
 };
 
+namespace detail {
+struct deref_op {
+    template <class Ptr>
+    constexpr decltype(auto) operator()(Ptr& p) const {
+        return *p;
+    }
+};
+}  // namespace detail
+
+template <std::ranges::input_range Range>
+class DerefView : public std::ranges::transform_view<Range, detail::deref_op> {
+   private:
+    using base_type = std::ranges::transform_view<Range, detail::deref_op>;
+
+   public:
+    DerefView()
+        requires std::default_initializable<Range>
+    = default;
+
+    constexpr DerefView(Range base) : base_type(std::move(base), detail::deref_op{}) {}
+};
 }  // namespace croplines

@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -53,7 +52,7 @@ void Document::InitializeEmptyProject() {
     };
     for (auto const& entry : fs::directory_iterator(cwd) | std::views::filter(extensionFilter)) {
         fs::path relativePath = fs::relative(entry.path(), cwd);
-        m_data->pages.push_back(std::make_unique<PageData>(std::move(relativePath)));
+        m_data->pages.emplace_back(std::move(relativePath));
     }
 
     // sort pages
