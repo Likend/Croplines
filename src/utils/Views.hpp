@@ -94,24 +94,24 @@ class ConcatView : public std::ranges::view_base {
 };
 
 namespace detail {
-struct deref_op {
+struct deref {
     template <class Ptr>
-    constexpr decltype(auto) operator()(Ptr& p) const {
-        return *p;
+    constexpr decltype(auto) operator()(Ptr&& p) const noexcept(noexcept(*std::forward<Ptr>(p))) {
+        return *std::forward<Ptr>(p);
     }
 };
 }  // namespace detail
 
 template <std::ranges::input_range Range>
-class DerefView : public std::ranges::transform_view<Range, detail::deref_op> {
+class DerefView : public std::ranges::transform_view<Range, detail::deref> {
    private:
-    using base_type = std::ranges::transform_view<Range, detail::deref_op>;
+    using base_type = std::ranges::transform_view<Range, detail::deref>;
 
    public:
     DerefView()
         requires std::default_initializable<Range>
     = default;
 
-    constexpr DerefView(Range base) : base_type(std::move(base), detail::deref_op{}) {}
+    constexpr DerefView(Range base) : base_type(std::move(base), detail::deref{}) {}
 };
 }  // namespace croplines
