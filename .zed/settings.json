@@ -7,13 +7,13 @@
     "clangd": {
       "binary": {
         "arguments": [
-          "--query-driver=*",
+          "--query-driver=**",
+          "--enable-config",
           "--background-index",
           "--all-scopes-completion",
           "--completion-style=detailed",
           "--clang-tidy",
           "--pch-storage=memory",
-          "--compile-commands-dir=./build/",
           "-j=12",
         ],
       },

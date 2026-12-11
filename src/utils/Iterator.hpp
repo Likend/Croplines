@@ -21,7 +21,31 @@ class iterator_transform {
     iterator_transform() = default;
     iterator_transform(BaseIter base_it) : current_it(std::move(base_it)) {}
 
-    decltype(auto) base(this auto&& self) { return self.current_it; }
+    template <typename I>
+        requires requires(I& other_it) {
+            { other_it.base() } -> std::convertible_to<BaseIter>;
+        }
+    iterator_transform(I&& other_it) : current_it(std::forward<I>(other_it).base()) {}
+
+    Derived&  // NOLINT(misc-unconventional-assign-operator)
+    operator=(this auto& self, BaseIter base_it) {
+        self.current_it = std::move(base_it);
+        return self;
+    }
+
+    template <typename I>
+        requires requires(BaseIter& cur_it, I& other_it) {
+            { cur_it = other_it.base() };
+        }
+    Derived&  // NOLINT(misc-unconventional-assign-operator)
+    operator=(this auto& self, I&& other_it) {
+        self.current_it = std::forward<I>(other_it).base();
+        return self;
+    }
+
+    decltype(auto) base(this auto&& self) {
+        return std::forward_like<decltype(self)>(self.current_it);
+    }
 
     Derived& operator++(this auto& self)
         requires std::forward_iterator<BaseIter>
