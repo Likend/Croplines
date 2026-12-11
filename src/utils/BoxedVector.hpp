@@ -13,27 +13,23 @@ namespace croplines {
 template <typename T>
 class BoxedVector : private std::vector<std::unique_ptr<T>> {
    private:
-    using base_type = std::vector<std::unique_ptr<T>>;
-
-    template <typename Self>
-    auto range(this Self& self) -> DerefView<std::ranges::ref_view<const_like_t<Self, base_type>>> {
-        return DerefView(std::ranges::ref_view(static_cast<const_like_t<Self, base_type>&>(self)));
-    }
+    using base_type  = std::vector<std::unique_ptr<T>>;
+    using range_type = decltype(std::declval<base_type&>() | views::deref);
+    range_type range = static_cast<base_type&>(*this) | views::deref;
 
    public:
-    using iterator = decltype(std::declval<DerefView<std::ranges::ref_view<base_type>>>().begin());
-    using const_iterator =
-        decltype(std::declval<DerefView<std::ranges::ref_view<const base_type>>>().cbegin());
+    using iterator       = std::ranges::iterator_t<range_type>;
+    using const_iterator = std::ranges::const_iterator_t<range_type>;
 
-    iterator       begin() { return range().begin(); }
-    const_iterator begin() const { return range().cbegin(); }
-    const_iterator cbegin() const { return range().cbegin(); }
-    iterator       end() { return range().end(); }
-    const_iterator end() const { return range().cend(); }
-    const_iterator cend() const { return range().cend(); }
+    iterator       begin() { return range.begin(); }
+    const_iterator begin() const { return range.cbegin(); }
+    const_iterator cbegin() const { return range.cbegin(); }
+    iterator       end() { return range.end(); }
+    const_iterator end() const { return range.cend(); }
+    const_iterator cend() const { return range.cend(); }
 
-    using base_type::reserve;
     using base_type::clear;
+    using base_type::reserve;
 
     using base_type::empty;
     using base_type::size;
@@ -46,11 +42,11 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
     }
 
     template <typename... Args>
-    T& emplace(const_iterator position, Args&&... args)
+    iterator emplace(const_iterator position, Args&&... args)
         requires std::constructible_from<T, Args...>
     {
-        return *base_type::emplace(position.base(),
-                                   std::make_unique<T>(std::forward<Args>(args)...));
+        return **base_type::emplace(position.base().base(),
+                                    std::make_unique<T>(std::forward<Args>(args)...));
     }
 
     void push_back(const T& data)

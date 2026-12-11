@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <iterator>
 #include <ranges>
+#include <type_traits>
+#include <utility>
 
 namespace croplines {
 // Alternative to C++26 std::ranges::concat_view
@@ -114,4 +116,19 @@ class DerefView : public std::ranges::transform_view<Range, detail::deref> {
 
     constexpr DerefView(Range base) : base_type(std::move(base), detail::deref{}) {}
 };
+
+template <typename Range>
+DerefView(Range&&) -> DerefView<std::views::all_t<Range>>;
+
+namespace views {
+namespace detail {
+struct Deref : std::ranges::range_adaptor_closure<Deref> {
+    template <std::ranges::viewable_range Range>
+    constexpr auto operator()(Range&& r) const {
+        return DerefView(std::forward<Range>(r));
+    }
+};
+}  // namespace detail
+constexpr detail::Deref deref{};
+}  // namespace views
 }  // namespace croplines
