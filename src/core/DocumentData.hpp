@@ -63,13 +63,13 @@ class PageList : private std::vector<std::unique_ptr<PageData>> {
 
    private:
     template <bool Const, typename T>
-    using may_be_const_t = std::conditional_t<Const, const T, T>;
+    using constable_t = std::conditional_t<Const, const T, T>;
 
     template <bool Const>
-    using range_t = std::invoke_result_t<detail::deref_range, may_be_const_t<Const, base_type>&>;
+    using range_t = std::invoke_result_t<detail::deref_range, constable_t<Const, base_type>&>;
     template <bool Const>
-    static auto range_impl(may_be_const_t<Const, PageList>& self) {
-        return detail::deref_range()(static_cast<may_be_const_t<Const, base_type>&>(self));
+    static auto range_impl(constable_t<Const, PageList>& self) {
+        return detail::deref_range()(static_cast<constable_t<Const, base_type>&>(self));
     }
 
     range_t<false> range() { return range_impl<false>(*this); }
@@ -86,10 +86,11 @@ class PageList : private std::vector<std::unique_ptr<PageData>> {
     const_iterator end() const { return range().cend(); }
     const_iterator cend() const { return range().cend(); }
 
-    bool        empty() const { return base_type::empty(); }
-    std::size_t size() const { return base_type::size(); }
+    using base_type::empty;
+    using base_type::size;
 
-    void push_back(std::unique_ptr<PageData> ptr) { base_type::push_back(std::move(ptr)); }
+    using base_type::push_back;
+
     template <typename... ArgsT>
     PageData& emplace_back(ArgsT&&... args) {
         return *base_type::emplace_back(std::make_unique<PageData>(std::forward<ArgsT>(args)...));
@@ -118,9 +119,7 @@ class PageList : private std::vector<std::unique_ptr<PageData>> {
         clear();
         reserve(size);
         for (size_t i = 0; i < size; ++i) {
-            auto p = std::make_unique<PageData>();
-            ar(*p);
-            push_back(std::move(p));
+            ar(emplace_back());
         }
     }
 };
