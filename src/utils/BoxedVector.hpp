@@ -1,32 +1,34 @@
 #include <concepts>
 #include <cstddef>
 #include <memory>
-#include <ranges>
 #include <utility>
 #include <vector>
 
+#include "utils/Iterator.hpp"
 #include "utils/TypeTraits.hpp"
-#include "utils/Views.hpp"
 
 namespace croplines {
 
 template <typename T>
 class BoxedVector : private std::vector<std::unique_ptr<T>> {
    private:
-    using base_type  = std::vector<std::unique_ptr<T>>;
-    using range_type = decltype(std::declval<base_type&>() | views::deref);
-    range_type range = static_cast<base_type&>(*this) | views::deref;
+    using base_type = std::vector<std::unique_ptr<T>>;
 
    public:
-    using iterator       = std::ranges::iterator_t<range_type>;
-    using const_iterator = std::ranges::const_iterator_t<range_type>;
+    struct iterator : public iterator_transform<iterator, typename base_type::iterator, T&> {
+        T& do_transform() const { return **base(); }
+    };
+    struct const_iterator
+        : public iterator_transform<const_iterator, typename base_type::const_iterator, const T&> {
+        const T& do_transform() const { return **base(); }
+    };
 
-    iterator       begin() { return range.begin(); }
-    const_iterator begin() const { return range.cbegin(); }
-    const_iterator cbegin() const { return range.cbegin(); }
-    iterator       end() { return range.end(); }
-    const_iterator end() const { return range.cend(); }
-    const_iterator cend() const { return range.cend(); }
+    iterator       begin() { return {base_type::begin()}; }
+    const_iterator begin() const { return {base_type::cbegin()}; }
+    const_iterator cbegin() const { return {base_type::cbegin()}; }
+    iterator       end() { return {base_type::end()}; }
+    const_iterator end() const { return {base_type::cend()}; }
+    const_iterator cend() const { return {base_type::cend()}; }
 
     using base_type::clear;
     using base_type::reserve;
@@ -45,8 +47,8 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
     iterator emplace(const_iterator position, Args&&... args)
         requires std::constructible_from<T, Args...>
     {
-        return **base_type::emplace(position.base().base(),
-                                    std::make_unique<T>(std::forward<Args>(args)...));
+        return base_type::emplace(position.base(),
+                                  std::make_unique<T>(std::forward<Args>(args)...));
     }
 
     void push_back(const T& data)
@@ -55,6 +57,11 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
         base_type::push_back(std::make_unique<T>(data));
     }
 
-    decltype(auto) operator[](this auto& self, std::size_t i) { return self.range()[i]; }
+    decltype(auto) operator[](this auto&& self, std::size_t i) { return *(self.begin() + i); }
 };
+
+void test() {
+    BoxedVector<int> ls;
+    auto             i = ls[2];
+}
 }  // namespace croplines
