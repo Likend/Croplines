@@ -30,14 +30,14 @@ class iterator_transform {
     using reference               = TransformToT;
     using pointer                 = std::add_pointer_t<TransformToT>;
 
-    iterator_transform() = default;
-    iterator_transform(base_iterator base_it) : current_it(std::move(base_it)) {}
+    constexpr iterator_transform() = default;
+    constexpr iterator_transform(base_iterator base_it) : current_it(std::move(base_it)) {}
 
     template <transformed_iterator I>
         requires std::convertible_to<typename I::base_iterator, base_iterator>
-    iterator_transform(I&& other_it) : current_it(std::forward<I>(other_it).base()) {}
+    constexpr iterator_transform(I&& other_it) : current_it(std::forward<I>(other_it).base()) {}
 
-    Derived&  // NOLINT(misc-unconventional-assign-operator)
+    constexpr Derived&  // NOLINT(misc-unconventional-assign-operator)
     operator=(this auto& self, base_iterator base_it) {
         self.current_it = std::move(base_it);
         return self;
@@ -45,24 +45,24 @@ class iterator_transform {
 
     template <transformed_iterator I>
         requires std::convertible_to<typename I::base_iterator, base_iterator>
-    Derived&  // NOLINT(misc-unconventional-assign-operator)
+    constexpr Derived&  // NOLINT(misc-unconventional-assign-operator)
     operator=(this auto& self, I&& other_it) {
         self.current_it = std::forward<I>(other_it).base();
         return self;
     }
 
-    decltype(auto) base(this auto&& self) {
+    constexpr decltype(auto) base(this auto&& self) {
         return std::forward_like<decltype(self)>(self.current_it);
     }
 
-    Derived& operator++(this auto& self)
+    constexpr Derived& operator++(this auto& self)
         requires std::forward_iterator<base_iterator>
     {
         ++self.base();
         return self;
     }
 
-    Derived operator++(this auto& self, int)
+    constexpr Derived operator++(this auto& self, int)
         requires std::forward_iterator<base_iterator>
     {
         Derived temp = self;
@@ -70,14 +70,14 @@ class iterator_transform {
         return temp;
     }
 
-    Derived& operator--(this auto& self)
+    constexpr Derived& operator--(this auto& self)
         requires std::bidirectional_iterator<base_iterator>
     {
         --self.base();
         return self;
     }
 
-    Derived operator--(this auto& self, int)
+    constexpr Derived operator--(this auto& self, int)
         requires std::bidirectional_iterator<base_iterator>
     {
         Derived temp = self;
@@ -85,39 +85,39 @@ class iterator_transform {
         return temp;
     }
 
-    Derived& operator+=(this auto& self, const difference_type n)
+    constexpr Derived& operator+=(this auto& self, const difference_type n)
         requires std::random_access_iterator<base_iterator>
     {
         self.base() += n;
         return self;
     }
 
-    Derived operator+(this const auto& self, const difference_type n)
+    constexpr Derived operator+(this const auto& self, const difference_type n)
         requires std::random_access_iterator<base_iterator>
     {
         return {self.base() + n};
     }
 
-    friend Derived operator+(const difference_type n, const iterator_transform& self)
+    friend constexpr Derived operator+(const difference_type n, const iterator_transform& self)
         requires std::random_access_iterator<base_iterator>
     {
         return {n + self.base()};
     }
 
-    Derived& operator-=(this auto& self, const difference_type n)
+    constexpr Derived& operator-=(this auto& self, const difference_type n)
         requires std::random_access_iterator<base_iterator>
     {
         self.base() -= n;
         return self;
     }
 
-    Derived operator-(this const auto& self, const difference_type n)
+    constexpr Derived operator-(this const auto& self, const difference_type n)
         requires std::random_access_iterator<base_iterator>
     {
         return {self.base() - n};
     }
 
-    reference operator[](this auto&& self, const difference_type n)
+    constexpr reference operator[](this auto&& self, const difference_type n)
         requires std::random_access_iterator<base_iterator>
     {
         return *(self + n);
@@ -125,47 +125,47 @@ class iterator_transform {
 
     template <transformed_iterator I>
         requires std::sized_sentinel_for<base_iterator, typename I::base_iterator>
-    const difference_type operator-(this const auto& self, const I& other) {
+    constexpr const difference_type operator-(this const auto& self, const I& other) {
         return self.base() - other.base();
     }
 
     template <transformed_iterator I>
         requires std::three_way_comparable_with<base_iterator, typename I::base_iterator>
-    auto operator<=>(this const auto& self, const I& other) {
+    constexpr auto operator<=>(this const auto& self, const I& other) {
         return self.base() <=> other.base();
     }
 
     template <transformed_iterator I>
         requires std::totally_ordered_with<base_iterator, typename I::base_iterator>
-    bool operator<(this const auto& self, const I& other) {
+    constexpr bool operator<(this const auto& self, const I& other) {
         return self.base() < other.base();
     }
 
     template <transformed_iterator I>
         requires std::totally_ordered_with<base_iterator, typename I::base_iterator>
-    bool operator>(this const auto& self, const I& other) {
+    constexpr bool operator>(this const auto& self, const I& other) {
         return self.base() > other.base();
     }
 
     template <transformed_iterator I>
         requires std::totally_ordered_with<base_iterator, typename I::base_iterator>
-    bool operator<=(this const auto& self, const I& other) {
+    constexpr bool operator<=(this const auto& self, const I& other) {
         return self.base() <= other.base();
     }
 
     template <transformed_iterator I>
         requires std::totally_ordered_with<base_iterator, typename I::base_iterator>
-    bool operator>=(this const auto& self, const I& other) {
+    constexpr bool operator>=(this const auto& self, const I& other) {
         return self.base() >= other.base();
     }
 
     template <transformed_iterator I>
         requires std::equality_comparable_with<base_iterator, typename I::base_iterator>
-    bool operator==(this const auto& self, const I& other) {
+    constexpr bool operator==(this const auto& self, const I& other) {
         return self.base() == other.base();
     }
 
-    reference operator*(this auto&& self) { return Derived::do_transform(*self.base()); }
-    pointer   operator->(this auto&& self) { return &self.operator*(); }
+    constexpr reference operator*(this auto&& self) { return Derived::do_transform(*self.base()); }
+    constexpr pointer   operator->(this auto&& self) { return &self.operator*(); }
 };
 }  // namespace croplines
