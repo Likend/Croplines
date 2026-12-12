@@ -15,7 +15,11 @@
           "--clang-tidy",
           "--pch-storage=memory",
           "-j=12",
+          "--compile-commands-dir=build",
         ],
+      },
+      "initialization_options": {
+        "fallbackFlags": ["-xc++", "-std=c++23"],
       },
     },
   },

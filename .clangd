@@ -1,10 +1,6 @@
 Index:
   Background: Build
 
-CompileFlags:
-  Add: [-xc++, -Wall, -std=c++23]
-  CompilationDatabase: build
-
 Diagnostics:
   UnusedIncludes: Strict
   MissingIncludes: Strict
