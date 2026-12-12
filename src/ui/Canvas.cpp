@@ -5,7 +5,6 @@
 
 #include <wx/glcanvas.h>
 #include <wx/scrolbar.h>
-#include <wx/settings.h>
 #include <wx/wx.h>
 #ifdef __APPLE__
 #include <OpenGL/gl.h>

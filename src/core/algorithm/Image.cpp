@@ -15,6 +15,10 @@
 
 #include <wx/gdicmn.h>
 
+using std::size_t;
+using std::uint32_t;
+using std::uint8_t;
+
 // replace `cv::threshold(img_dst, img_dst, 0, 255, cv::THRESH_BINARY_INV | cv::THRESH_OTSU);`
 std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int width,
                                                     int height) {
@@ -23,8 +27,8 @@ std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int
     // 计算直方图
     std::array<size_t, 256> histogram{};
     // for (size_t i = 0; i < total_pixels; i++) histogram[gray_data[i]]++;
-    std::for_each(                          // use ranges version in C++ 26
-        std::execution::par,                //
+    std::for_each(                          // to use ranges version in C++ 26
+        std::execution::par_unseq,          //
         gray_img, gray_img + total_pixels,  // Input range
         [&histogram](uint8_t pixel) {
             std::atomic_ref<size_t>(histogram[pixel]).fetch_add(1, std::memory_order_relaxed);
@@ -34,11 +38,11 @@ std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int
     size_t sum = 0;
     for (int t = 0; t < 256; t++) sum += t * histogram[t];
 
-    double varMax        = 0;
-    int    otsuThreshold = 0;
-    size_t sumB          = 0;
-    size_t wB            = 0;
-    for (int t = 0; t < 256; t++) {
+    double  varMax        = 0;
+    uint8_t otsuThreshold = 0;
+    size_t  sumB          = 0;
+    size_t  wB            = 0;
+    for (uint32_t t = 0; t < 256; t++) {
         wB += histogram[t];  // 背景像素数
         if (wB == 0) continue;
 
@@ -65,7 +69,7 @@ std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int
     auto binary_img = std::make_unique<uint8_t[]>(total_pixels);
     // for (size_t i = 0; i < total_pixels; i++)
     //     binary_img[i] = (gray_data[i] <= otsuThreshold) ? 0 : 255;
-    std::transform(std::execution::par,                // use ranges version in C++ 26
+    std::transform(std::execution::par_unseq,          // use ranges version in C++ 26
                    gray_img, gray_img + total_pixels,  // Input range
                    binary_img.get(),                   // Output range
                    [otsuThreshold](uint8_t pixel) { return (pixel <= otsuThreshold) ? 0 : 255; });
@@ -87,7 +91,7 @@ std::unique_ptr<uint8_t[]> croplines::ConvertToGrayscale(const uint8_t* img, int
     //     uint8_t gray = (r * 77 + g * 150 + b * 29) / 256;
     //     gray_img[i]  = gray;
     // }
-    std::transform(std::execution::par,           // to use ranges version in C++ 26
+    std::transform(std::execution::par_unseq,     // to use ranges version in C++ 26
                    pixels.begin(), pixels.end(),  // Input range
                    gray_img.get(),                // Output range
                    [](auto chunk) -> uint8_t {
