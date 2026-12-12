@@ -69,6 +69,8 @@ class Canvas : public wxGLCanvas {
     void UpdateSize();
     void Paint();
 
+    void SetDeleting(bool isDeleting);
+
     void OnPaint(wxPaintEvent&) { Paint(); };
     void OnSize(wxSizeEvent&) { UpdateSize(); };
 

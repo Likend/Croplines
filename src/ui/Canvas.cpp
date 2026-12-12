@@ -267,8 +267,6 @@ void Canvas::Paint() {
         glVertex2d(0, size.GetHeight());
         glEnd();
 
-        UpdateScrollbars();
-
         glColor4d(0.8, 0.84, 0.8, 0.25);
         for (const wxRect& area : m_page->getSelectAreas()) {
             glBegin(GL_QUADS);
@@ -324,6 +322,13 @@ void Canvas::Paint() {
     SwapBuffers();
 }
 
+void Canvas::SetDeleting(bool isDeleting) {
+    if (isDeleting != m_isDeleting) {
+        m_isDeleting = isDeleting;
+        Paint();
+    }
+}
+
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
@@ -335,6 +340,7 @@ void Canvas::OnMouseWheel(wxMouseEvent& event) {
     }
     GetScaleModel().Scale(factor, event.GetPosition());
     Paint();
+    UpdateScrollbars();
 }
 
 void Canvas::OnMouseLeftDown(wxMouseEvent& event) {
@@ -421,19 +427,18 @@ void Canvas::OnMouseMotion(wxMouseEvent& event) {
     if (m_mouseDragStartPosition && event.Dragging()) {
         auto dr = mouse_drag - *m_mouseDragStartPosition;
         GetScaleModel().Move(dr);
+        UpdateScrollbars();
         *m_mouseDragStartPosition = mouse_drag;
-        Paint();
     }
 
     // if mouse inside image
     wxPoint mouse_position = event.GetPosition();
     if (GetScaleModel().IsInsideImage(mouse_position)) {
         m_mouseCurrentPosition = mouse_position;
-        Paint();
     } else if (m_mouseCurrentPosition) {
         m_mouseCurrentPosition = std::nullopt;
-        Paint();
     }
+    Paint();
 }
 
 void Canvas::OnKeyUp(wxKeyEvent& event) {
@@ -441,10 +446,7 @@ void Canvas::OnKeyUp(wxKeyEvent& event) {
 
     switch (event.GetKeyCode()) {
         case 'D':
-            if (m_isDeleting) {
-                m_isDeleting = false;
-                Paint();
-            }
+            SetDeleting(false);
             break;
     }
 }
@@ -454,10 +456,7 @@ void Canvas::OnKeyDown(wxKeyEvent& event) {
 
     switch (event.GetKeyCode()) {
         case 'D':
-            if (!m_isDeleting) {
-                m_isDeleting = true;
-                Paint();
-            }
+            SetDeleting(true);
             break;
     }
 }
@@ -465,10 +464,7 @@ void Canvas::OnKeyDown(wxKeyEvent& event) {
 void Canvas::OnKillFocus(wxFocusEvent& event) {
     if (!IsLoaded()) return;
 
-    if (m_isDeleting) {
-        m_isDeleting = false;
-        Paint();
-    }
+    SetDeleting(false);
     if (m_isMouseCaptured) {
         ReleaseMouse();
         m_isMouseCaptured = false;

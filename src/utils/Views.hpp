@@ -192,7 +192,7 @@ class concat_view : public std::ranges::view_interface<concat_view<Views...>> {
 };
 
 template <class... R>
-concat_view(R&&...) -> concat_view<std::ranges::views::all_t<R>...>;
+concat_view(R&&...) -> concat_view<std::views::all_t<R>...>;
 
 namespace views {
 namespace detail {
@@ -204,7 +204,7 @@ struct concat_impl {
 
     template <std::ranges::input_range Rg>
     constexpr auto operator()(Rg&& rg) const {
-        return std::ranges::views::all(std::forward<Rg>(rg));
+        return std::views::all(std::forward<Rg>(rg));
     }
 };
 }  // namespace detail
