@@ -5,6 +5,6 @@
     "program": "Croplines.exe",
     "request": "launch",
     "adapter": "GDB",
-    "build": "CMake build debug"
-  }
+    "build": "CMake build debug",
+  },
 ]

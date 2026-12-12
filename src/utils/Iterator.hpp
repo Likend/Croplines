@@ -33,8 +33,9 @@ class iterator_transform {
     constexpr iterator_transform() = default;
     constexpr iterator_transform(base_iterator base_it) : current_it(std::move(base_it)) {}
 
-    template <transformed_iterator I>
-        requires std::convertible_to<typename I::base_iterator, base_iterator>
+    template <typename I>
+        requires transformed_iterator<std::remove_const_t<I>> &&
+                 std::convertible_to<typename I::base_iterator, base_iterator>
     constexpr iterator_transform(I&& other_it) : current_it(std::forward<I>(other_it).base()) {}
 
     constexpr Derived&  // NOLINT(misc-unconventional-assign-operator)
@@ -43,8 +44,9 @@ class iterator_transform {
         return self;
     }
 
-    template <transformed_iterator I>
-        requires std::convertible_to<typename I::base_iterator, base_iterator>
+    template <typename I>
+        requires transformed_iterator<std::remove_const_t<I>> &&
+                 std::convertible_to<typename I::base_iterator, base_iterator>
     constexpr Derived&  // NOLINT(misc-unconventional-assign-operator)
     operator=(this auto& self, I&& other_it) {
         self.current_it = std::forward<I>(other_it).base();

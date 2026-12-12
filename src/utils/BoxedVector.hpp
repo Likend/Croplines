@@ -14,36 +14,22 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
     using base_type = std::vector<std::unique_ptr<T>>;
 
    public:
-    struct iterator : public iterator_transform<iterator, typename base_type::iterator, T&> {
-       private:
+    class iterator : public iterator_transform<iterator, typename base_type::iterator, T&> {
         using base_type = iterator_transform<iterator, typename base_type::iterator, T&>;
 
        public:
         using base_type::base_type;
 
-        template <typename I>
-        iterator& operator=(I&& i) {
-            // NOLINTNEXTLINE(misc-unconventional-assign-operator)
-            return base_type::operator=(std::forward<I>(i));
-        }
-
         static T& do_transform(std::unique_ptr<T>& ptr) { return *ptr; }
     };
 
-    struct const_iterator
+    class const_iterator
         : public iterator_transform<const_iterator, typename base_type::const_iterator, const T&> {
-       private:
         using base_type =
             iterator_transform<const_iterator, typename base_type::const_iterator, const T&>;
 
        public:
         using base_type::base_type;
-
-        template <typename I>
-        const_iterator& operator=(I&& i) {
-            // NOLINTNEXTLINE(misc-unconventional-assign-operator)
-            return base_type::operator=(std::forward<I>(i));
-        }
 
         static const T& do_transform(const std::unique_ptr<T>& ptr) { return *ptr; }
     };
