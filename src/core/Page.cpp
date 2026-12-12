@@ -105,8 +105,7 @@ static std::optional<wxRect> CalculateSelectArea(const wxImage& image, int filte
 
     auto binary_data = ThresholdOstu(gray_data.get(), image.GetWidth(), image.GetHeight());
 
-    auto fill_areas =
-        // 链式处理
+    auto fill_areas =  //
         FloodFillArea(binary_data.get(), image.GetWidth(), image.GetHeight()) |
         // 忽略小块的黑像素
         std::views::filter(
@@ -118,17 +117,16 @@ static std::optional<wxRect> CalculateSelectArea(const wxImage& image, int filte
                    r.GetTop() > 0 && r.GetBottom() < image.GetHeight() - 1;
         });
 
-    int  x_min = std::numeric_limits<int>::max(), x_max = std::numeric_limits<int>::min(),
-         y_min = std::numeric_limits<int>::max(), y_max = std::numeric_limits<int>::min();
-    bool has_point = false;
+    int x_min = std::numeric_limits<int>::max(), x_max = std::numeric_limits<int>::min(),
+        y_min = std::numeric_limits<int>::max(), y_max = std::numeric_limits<int>::min();
     for (const FillArea& fill_area : fill_areas) {
-        x_min     = std::min(fill_area.range.GetLeft(), x_min);
-        x_max     = std::max(fill_area.range.GetRight(), x_max);
-        y_min     = std::min(fill_area.range.GetTop(), y_min);
-        y_max     = std::max(fill_area.range.GetBottom(), y_max);
-        has_point = true;
+        x_min = std::min(fill_area.range.GetLeft(), x_min);
+        x_max = std::max(fill_area.range.GetRight(), x_max);
+        y_min = std::min(fill_area.range.GetTop(), y_min);
+        y_max = std::max(fill_area.range.GetBottom(), y_max);
     }
 
+    bool has_point = x_min != std::numeric_limits<int>::max();
     if (!has_point) return std::nullopt;
     return wxRect{wxPoint{x_min, y_min + base_line}, wxPoint{x_max, y_max + base_line}};
 }
@@ -137,14 +135,14 @@ void Page::CalculateSelectAreas() {
     m_selectAreas.clear();
     assert(m_image.IsOk() && "Image not load!");
 
-    auto concat_view = views::concat(GetCropLines(), std::views::single(m_image.GetHeight()));
-    int  prev_line   = 0;
-    for (int line : concat_view) {
+    auto view = views::concat(std::views::single(0), GetCropLines(),
+                              std::views::single(m_image.GetHeight())) |
+                std::views::adjacent<2>;
+    for (const auto& [line1, line2] : view) {
         wxImage subImage = m_image.GetSubImage(
-            wxRect{wxPoint{0, prev_line}, wxSize{m_image.GetWidth(), line - prev_line}});
-        auto area = CalculateSelectArea(subImage, GetConfig().filter_noise_size, prev_line);
+            wxRect{wxPoint{0, line1}, wxSize{m_image.GetWidth(), line2 - line1}});
+        auto area = CalculateSelectArea(subImage, GetConfig().filter_noise_size, line1);
         if (area) m_selectAreas.push_back(*area);
-        prev_line = line;
     }
 
     m_modified = false;
