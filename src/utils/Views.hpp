@@ -211,41 +211,4 @@ struct concat_impl {
 
 inline constexpr detail::concat_impl concat{};
 }  // namespace views
-
-namespace detail {
-struct deref {
-    template <class Ptr>
-    constexpr decltype(auto) operator()(Ptr&& p) const noexcept(noexcept(*std::forward<Ptr>(p))) {
-        return *std::forward<Ptr>(p);
-    }
-};
-}  // namespace detail
-
-template <std::ranges::input_range Range>
-class DerefView : public std::ranges::transform_view<Range, detail::deref> {
-   private:
-    using base_type = std::ranges::transform_view<Range, detail::deref>;
-
-   public:
-    DerefView()
-        requires std::default_initializable<Range>
-    = default;
-
-    constexpr DerefView(Range base) : base_type(std::move(base), detail::deref{}) {}
-};
-
-template <typename Range>
-DerefView(Range&&) -> DerefView<std::views::all_t<Range>>;
-
-namespace views {
-namespace detail {
-struct Deref : std::ranges::range_adaptor_closure<Deref> {
-    template <std::ranges::viewable_range Range>
-    constexpr auto operator()(Range&& r) const {
-        return DerefView(std::forward<Range>(r));
-    }
-};
-}  // namespace detail
-constexpr detail::Deref deref{};
-}  // namespace views
 }  // namespace croplines
