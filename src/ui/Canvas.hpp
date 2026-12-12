@@ -68,6 +68,7 @@ class Canvas : public wxGLCanvas {
     void InitGL();
     void UpdateSize();
     void Paint();
+    void PaintHorizonLine(int width, double y);
 
     void SetDeleting(bool isDeleting);
 

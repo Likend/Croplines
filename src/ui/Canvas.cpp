@@ -277,16 +277,6 @@ void Canvas::Paint() {
             glEnd();
         }
 
-        auto DrawLine = [&size, this](int width, double line_y) {
-            double w = FromDIP(width) / GetScaleModel().scale;
-            glBegin(GL_QUADS);
-            glVertex2d(0, line_y - w);
-            glVertex2d(0, line_y + w);
-            glVertex2d(size.GetWidth(), line_y + w);
-            glVertex2d(size.GetWidth(), line_y - w);
-            glEnd();
-        };
-
         // Draw cropped lines
         std::optional<int> deleting_line;
         if (m_isDeleting && m_mouseCurrentPosition) {
@@ -298,14 +288,14 @@ void Canvas::Paint() {
             if (search_line.has_value()) {
                 deleting_line = *search_line;
                 glColor4d(0.15, 0.58, 0.36, 0.5);
-                DrawLine(4, *deleting_line);
+                PaintHorizonLine(4, *deleting_line);
             }
         }
 
         glColor4d(0.30, 0.74, 0.52, 0.5);
         for (int line : m_page->GetCropLines()) {
             if (deleting_line == line) continue;
-            DrawLine(2, line);
+            PaintHorizonLine(2, line);
         }
 
         // Draw mouse-hovering lines
@@ -315,11 +305,22 @@ void Canvas::Paint() {
             else
                 glColor4d(0.34, 0.61, 0.84, 0.5);
             double y = GetScaleModel().ReverseTransformY(m_mouseCurrentPosition->y);
-            DrawLine(2, y);
+            PaintHorizonLine(2, y);
         }
     }
 
     SwapBuffers();
+}
+
+void Canvas::PaintHorizonLine(int width, double y) {
+    wxSize size = GetScaleModel().imageSize;
+    double w    = FromDIP(width) / GetScaleModel().scale;
+    glBegin(GL_QUADS);
+    glVertex2d(0, y - w);
+    glVertex2d(0, y + w);
+    glVertex2d(size.GetWidth(), y + w);
+    glVertex2d(size.GetWidth(), y - w);
+    glEnd();
 }
 
 void Canvas::SetDeleting(bool isDeleting) {
