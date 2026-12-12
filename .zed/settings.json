@@ -7,15 +7,19 @@
     "clangd": {
       "binary": {
         "arguments": [
-          "--query-driver=*",
+          "--query-driver=**",
+          "--enable-config",
           "--background-index",
           "--all-scopes-completion",
           "--completion-style=detailed",
           "--clang-tidy",
           "--pch-storage=memory",
-          "--compile-commands-dir=./build/",
           "-j=12",
+          "--compile-commands-dir=build",
         ],
+      },
+      "initialization_options": {
+        "fallbackFlags": ["-xc++", "-std=c++23"],
       },
     },
   },

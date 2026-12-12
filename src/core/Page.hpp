@@ -17,11 +17,11 @@ class Page {
    public:
     ~Page() { m_image.Destroy(); }
 
-    [[nodiscard]] Document&                    GetDocument() const { return m_doc; }
-    [[nodiscard]] DocumentConfig&              GetConfig() const;
-    [[nodiscard]] const std::filesystem::path& GetImagePath() const { return m_pageData.path; }
-    [[nodiscard]] const std::set<int>& GetCropLines() const { return m_pageData.crop_lines; }
-    wxImage&                           GetImage() { return m_image; }
+    Document&                    GetDocument() const { return m_doc; }
+    DocumentConfig&              GetConfig() const;
+    const std::filesystem::path& GetImagePath() const { return m_pageData.path; }
+    const std::set<int>&         GetCropLines() const { return m_pageData.crop_lines; }
+    wxImage&                     GetImage() { return m_image; }
 
     const std::vector<wxRect>& getSelectAreas() {
         if (m_modified) CalculateSelectAreas();
@@ -33,7 +33,7 @@ class Page {
 
     bool SaveCrops();
 
-    [[nodiscard]] std::optional<int> SearchNearestLine(int searchPosition, int threshold) const;
+    std::optional<int> SearchNearestLine(int searchPosition, int threshold) const;
 
    private:
     friend class Document;

@@ -3,17 +3,13 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <ios>
 #include <limits>
 #include <optional>
 #include <ranges>
 #include <set>
-#include <string>
 #include <vector>
 
 #include <wx/gdicmn.h>
@@ -141,13 +137,8 @@ void Page::CalculateSelectAreas() {
     m_selectAreas.clear();
     assert(m_image.IsOk() && "Image not load!");
 
-    // auto concat_view = [&]() -> std::generator<int> {
-    //     for (int x : GetCropLines()) co_yield x;
-    //     co_yield m_image.GetHeight();
-    // };
-    auto concat_view =
-        ConcatView(std::views::all(GetCropLines()), std::views::single(m_image.GetHeight()));
-    int prev_line = 0;
+    auto concat_view = views::concat(GetCropLines(), std::views::single(m_image.GetHeight()));
+    int  prev_line   = 0;
     for (int line : concat_view) {
         wxImage subImage = m_image.GetSubImage(
             wxRect{wxPoint{0, prev_line}, wxSize{m_image.GetWidth(), line - prev_line}});

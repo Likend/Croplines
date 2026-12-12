@@ -16,8 +16,8 @@ class SliderWithSpin : public wxPanel {
 
     bool Enable(bool enable = false) override;
 
-    [[nodiscard]] int GetValue() const { return m_value; }
-    void              SetValue(int value);
+    int  GetValue() const { return m_value; }
+    void SetValue(int value);
 
    private:
     wxStaticText* m_label  = nullptr;

@@ -39,10 +39,10 @@ class MainFrame final : public wxFrame {
     bool Save();
     bool Close();
 
-    [[nodiscard]] std::size_t CurrentPage() const { return m_currentPageIdx; }
-    void                      CurrentPage(std::size_t);
-    void                      PrevPage() { CurrentPage(CurrentPage() - 1); }
-    void                      NextPage() { CurrentPage(CurrentPage() + 1); }
+    std::size_t CurrentPage() const { return m_currentPageIdx; }
+    void        CurrentPage(std::size_t);
+    void        PrevPage() { CurrentPage(CurrentPage() - 1); }
+    void        NextPage() { CurrentPage(CurrentPage() + 1); }
 
     void SyncUIPageListPanel();
     void SyncUIConfigPanel();
