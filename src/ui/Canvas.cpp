@@ -439,6 +439,11 @@ void Canvas::OnMouseMotion(wxMouseEvent& event) {
     Paint();
 }
 
+void Canvas::OnMouseLeave(wxMouseEvent&) {
+    m_mouseCurrentPosition = std::nullopt;
+    Paint();
+}
+
 void Canvas::OnKeyUp(wxKeyEvent& event) {
     if (!IsLoaded()) return;
 
@@ -496,6 +501,7 @@ wxBEGIN_EVENT_TABLE(Canvas, wxPanel)
     EVT_RIGHT_UP(Canvas::OnMouseRightUp)
     EVT_MOUSE_CAPTURE_LOST(Canvas::OnMouseLeftUp)
     EVT_MOTION(Canvas::OnMouseMotion)
+    EVT_LEAVE_WINDOW(Canvas::OnMouseLeave)
 
     EVT_KEY_DOWN(Canvas::OnKeyDown)
     EVT_KEY_UP(Canvas::OnKeyUp)
