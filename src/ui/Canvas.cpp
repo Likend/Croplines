@@ -164,7 +164,6 @@ void Canvas::InitGL() {
     // 设置 OpenGL 状态
     glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_TEXTURE_2D);
     // 设置深度测试函数
     glDepthFunc(GL_LEQUAL);
     // GL_SMOOTH(光滑着色)/GL_FLAT(恒定着色)
@@ -263,6 +262,7 @@ void Canvas::Paint() {
 
         // 绑定纹理
         wxSize size = GetScaleModel().imageSize;
+        glEnable(GL_TEXTURE_2D);
         glBegin(GL_QUADS);
         glColor3d(1.0, 1.0, 1.0);
         glBindTexture(GL_TEXTURE_2D, m_glTexture);
@@ -275,6 +275,7 @@ void Canvas::Paint() {
         glTexCoord2d(0, 1);
         glVertex2d(0, size.GetHeight());
         glEnd();
+        glDisable(GL_TEXTURE_2D);
 
         UpdateScrollbars();
 
