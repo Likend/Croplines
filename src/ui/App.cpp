@@ -6,7 +6,7 @@
 
 using namespace croplines;
 
-IMPLEMENT_APP(CroplinesApp)
+wxIMPLEMENT_APP(CroplinesApp);
 
 bool CroplinesApp::OnInit() {
     SetAppearance(Appearance::System);
