@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include <wx/event.h>
 #include <wx/gdicmn.h>
 #include <wx/glcanvas.h>
 #include <wx/scrolbar.h>
@@ -57,8 +58,6 @@ static void SetTextrue(GLuint texture, void* pixels, int width, int height) {
 }
 
 void Canvas::SetPage(Page& page) {
-    if (m_page == &page) return;
-
     wxImage img = page.GetImage();
     if (!img.IsOk()) {
         return;
