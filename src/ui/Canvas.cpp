@@ -87,8 +87,7 @@ void Canvas::Clear() {
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     m_page = nullptr;
     m_scaleModel.reset();
-    m_selectAreasStopSource.request_stop();
-    m_selectAreasStopSource = {};
+    StopUpdateSelectArea();
     Paint();
 }
 
@@ -336,14 +335,18 @@ void Canvas::Paint() {
 }
 
 void Canvas::UpdateSelectArea() {
-    m_selectAreasStopSource.request_stop();
-    m_selectAreasStopSource = {};
+    StopUpdateSelectArea();
     std::thread([this, stopToken = m_selectAreasStopSource.get_token()]() {
         std::vector<wxRect> result = m_page->CalculateSelectAreas(stopToken);
         if (stopToken.stop_requested()) return;
         m_selectAreas = std::move(result);
         CallAfter(&Canvas::Paint);
     }).detach();
+}
+
+void Canvas::StopUpdateSelectArea() {
+    m_selectAreasStopSource.request_stop();
+    m_selectAreasStopSource = {};
 }
 
 void Canvas::OnMouseWheel(wxMouseEvent& event) {

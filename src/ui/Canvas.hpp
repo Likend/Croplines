@@ -51,8 +51,6 @@ class Canvas : public wxGLCanvas {
     Page* m_page = nullptr;
 
     std::optional<ImageScaleModel> m_scaleModel;
-    std::vector<wxRect>            m_selectAreas;
-    std::stop_source               m_selectAreasStopSource;
 
     wxGLContext m_glContext{this};
     GLuint      m_glTexture = 0;
@@ -73,9 +71,12 @@ class Canvas : public wxGLCanvas {
     void UpdateSize();
     void Paint();
 
-    void ClearSelectArea() { m_selectAreas.clear(); }
-    void UpdateSelectArea();
-    auto GetSelectAreas() -> const std::vector<wxRect>& { return m_selectAreas; }
+    std::vector<wxRect>        m_selectAreas;
+    std::stop_source           m_selectAreasStopSource;
+    void                       ClearSelectArea() { m_selectAreas.clear(); }
+    void                       UpdateSelectArea();
+    void                       StopUpdateSelectArea();
+    const std::vector<wxRect>& GetSelectAreas() { return m_selectAreas; }
 
     void OnPaint(wxPaintEvent&) { Paint(); };
     void OnSize(wxSizeEvent&) { UpdateSize(); };
