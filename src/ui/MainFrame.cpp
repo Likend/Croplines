@@ -24,6 +24,7 @@
 #include "ui/components/SliderWithSpin.hpp"
 #include "ui/ConfigPanel.hpp"
 #include "ui/Defs.hpp"
+#include "ui/StatusBar.hpp"
 #include "ui/ToolBar.hpp"
 
 using namespace croplines;
@@ -54,7 +55,9 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
                                  .Layer(10)
                                  .ToolbarPane());
 
-    m_statusBar = CreateStatusBar(1, wxSTB_SIZEGRIP, wxID_ANY);
+    m_statusBar = new StatusBar(this);
+    SetStatusBar(m_statusBar);
+    SetStatusText("Ready");
 
     auto* m_canvasPanel = new wxPanel{this, wxID_ANY};
     m_mgr.AddPane(m_canvasPanel, wxAuiPaneInfo()
@@ -373,5 +376,4 @@ wxBEGIN_EVENT_TABLE(MainFrame, wxFrame)
     EVT_UPDATE_UI(wxID_UNDO, MainFrame::OnUpdateUndo)
     EVT_UPDATE_UI(wxID_REDO, MainFrame::OnUpdateRedo)
     EVT_UPDATE_UI(wxID_SAVE, MainFrame::OnUpdateSave)
-
 wxEND_EVENT_TABLE();
