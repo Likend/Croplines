@@ -37,11 +37,34 @@ bool Page::EraseLine(int line) {
     return modified;
 }
 
-bool Page::SaveCrops(const std::vector<wxRect>& selectAreas) {
+std::optional<int> Page::SearchNearestLine(int searchPosition, int threshold) const {
+    const std::set<int>& cropLines = GetCropLines();
+    if (cropLines.empty()) return std::nullopt;
+
+    auto it1 = cropLines.lower_bound(searchPosition);
+    if (it1 == cropLines.begin()) {
+        int d = *it1 - searchPosition;
+        if (d < threshold) return *it1;
+    } else if (it1 == cropLines.end()) {
+        --it1;
+        int d = searchPosition - *it1;
+        if (d < threshold) return *it1;
+    } else {
+        int  d1  = *it1 - searchPosition;
+        auto it2 = it1;
+        --it2;
+        int d2 = searchPosition - *it2;
+        if (d1 < d2 && d1 < threshold) return *it1;
+        if (d2 < d1 && d2 < threshold) return *it2;
+    }
+    return std::nullopt;
+}
+
+bool ImagePage::SaveCrops(const std::vector<wxRect>& selectAreas) {
     if (!m_image.IsOk()) return false;
 
     std::size_t count = 1;
-    fs::create_directories(GetConfig().output_dir);
+    fs::create_directories(GetRef().GetConfig().output_dir);
     for (wxRect area : selectAreas) {
         wxImage sub_image = m_image.GetSubImage(area);
         // TODO
@@ -65,37 +88,14 @@ bool Page::SaveCrops(const std::vector<wxRect>& selectAreas) {
             sub_image.SetOption(wxIMAGE_OPTION_TIFF_COMPRESSION,
                                 m_image.GetOptionInt(wxIMAGE_OPTION_TIFF_COMPRESSION));
 
-        fs::path file_path =
-            GetConfig().output_dir / std::format("{}-{}{}", GetImagePath().stem().string(), count,
-                                                 GetImagePath().extension().string());
+        fs::path file_path = GetRef().GetConfig().output_dir /
+                             std::format("{}-{}{}", GetRef().GetImagePath().stem().string(),
+                                         count, GetRef().GetImagePath().extension().string());
         // bitmap.SaveFile(wxString(file_path), image.GetType());
         sub_image.SaveFile(wxString(file_path), m_image.GetType());
         count++;
     }
     return true;
-}
-
-std::optional<int> Page::SearchNearestLine(int searchPosition, int threshold) const {
-    const std::set<int>& cropLines = GetCropLines();
-    if (cropLines.empty()) return std::nullopt;
-
-    auto it1 = cropLines.lower_bound(searchPosition);
-    if (it1 == cropLines.begin()) {
-        int d = *it1 - searchPosition;
-        if (d < threshold) return *it1;
-    } else if (it1 == cropLines.end()) {
-        --it1;
-        int d = searchPosition - *it1;
-        if (d < threshold) return *it1;
-    } else {
-        int  d1  = *it1 - searchPosition;
-        auto it2 = it1;
-        --it2;
-        int d2 = searchPosition - *it2;
-        if (d1 < d2 && d1 < threshold) return *it1;
-        if (d2 < d1 && d2 < threshold) return *it2;
-    }
-    return std::nullopt;
 }
 
 static std::optional<wxRect> CalculateSelectArea(std::stop_token stopToken, const wxImage& image,
@@ -130,11 +130,11 @@ static std::optional<wxRect> CalculateSelectArea(std::stop_token stopToken, cons
     return wxRect{wxPoint{x_min, y_min + base_line}, wxPoint{x_max, y_max + base_line}};
 }
 
-std::vector<wxRect> Page::CalculateSelectAreas(std::stop_token stopToken) const {
+std::vector<wxRect> ImagePage::CalculateSelectAreas(std::stop_token stopToken) const {
     std::vector<wxRect> selectAreas;
     assert(m_image.IsOk() && "Image not load!");
 
-    auto view = views::concat(std::views::single(0), GetCropLines(),
+    auto view = views::concat(std::views::single(0), GetRef().GetCropLines(),
                               std::views::single(m_image.GetHeight())) |
                 std::views::adjacent<2>;
     for (const auto& [line1, line2] : view) {
@@ -142,7 +142,8 @@ std::vector<wxRect> Page::CalculateSelectAreas(std::stop_token stopToken) const 
         wxImage subImage = m_image.GetSubImage(
             wxRect{wxPoint{0, line1}, wxSize{m_image.GetWidth(), line2 - line1}});
         if (stopToken.stop_requested()) return {};
-        auto area = CalculateSelectArea(stopToken, subImage, GetConfig().filter_noise_size, line1);
+        auto area = CalculateSelectArea(stopToken, subImage,
+                                        GetRef().GetConfig().filter_noise_size, line1);
         if (area) selectAreas.push_back(*area);
     }
     return selectAreas;

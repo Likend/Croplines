@@ -4,6 +4,7 @@
 #include <optional>
 #include <set>
 #include <stop_token>
+#include <utility>
 #include <vector>
 
 #include <wx/wx.h>
@@ -16,18 +17,31 @@ class Document;
 
 class Page {
    public:
-    ~Page() { m_image.Destroy(); }
+    Page(Document& doc, PageData data) : m_doc(doc), m_pageData(std::move(data)) {}
 
     Document&                    GetDocument() const { return m_doc; }
     DocumentConfig&              GetConfig() const;
-    const std::filesystem::path& GetImagePath() const { return m_pageData.path; }
-    const std::set<int>&         GetCropLines() const { return m_pageData.crop_lines; }
-    wxImage&                     GetImage() { return m_image; }
+    const PageData&              GetData() const { return m_pageData; }
+    const std::filesystem::path& GetImagePath() const { return GetData().path; }
+    const std::set<int>&         GetCropLines() const { return GetData().crop_lines; }
 
     bool InsertLine(int line);
     bool EraseLine(int line);
 
-    std::optional<int>  SearchNearestLine(int searchPosition, int threshold) const;
+    std::optional<int> SearchNearestLine(int searchPosition, int threshold) const;
+
+   private:
+    Document& m_doc;
+    PageData  m_pageData;
+};
+
+class ImagePage {
+   public:
+    ~ImagePage() { m_image.Destroy(); }
+
+    Page&    GetRef() const { return m_ref; }
+    wxImage& GetImage() { return m_image; }
+
     std::vector<wxRect> CalculateSelectAreas(std::stop_token = {}) const;
 
     bool SaveCrops(const std::vector<wxRect>& selectAreas);
@@ -35,12 +49,10 @@ class Page {
    private:
     friend class Document;
 
-    Page(Document& doc, PageData& data) : m_doc(doc), m_pageData(data) { LoadImageFromFile(); }
+    ImagePage(Page& page) : m_ref(page) { LoadImageFromFile(); }
 
-    Document& m_doc;
-    PageData& m_pageData;
-
+    Page&   m_ref;
     wxImage m_image;
-    void    LoadImageFromFile() { m_image.LoadFile(wxString(GetImagePath())); }
+    void    LoadImageFromFile() { m_image.LoadFile(wxString(GetRef().GetImagePath())); }
 };
 }  // namespace croplines

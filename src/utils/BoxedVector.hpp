@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -14,6 +16,8 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
     using base_type = std::vector<std::unique_ptr<T>>;
 
    public:
+    using value_type = T;
+
     class iterator : public iterator_transform<iterator, typename base_type::iterator, T&> {
         using base_type = iterator_transform<iterator, typename base_type::iterator, T&>;
 
@@ -69,5 +73,11 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
     }
 
     decltype(auto) operator[](this auto&& self, std::size_t i) { return *(self.begin() + i); }
+
+    template <typename Comp = std::ranges::less, typename Pred = std::identity>
+    void sort(Comp comp = {}, Pred pred = {}) {
+        std::ranges::sort(*static_cast<base_type*>(this), comp,
+                          [pred](const auto& ptr) -> decltype(auto) { return pred(*ptr); });
+    }
 };
 }  // namespace croplines

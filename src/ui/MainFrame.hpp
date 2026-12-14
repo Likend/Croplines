@@ -32,9 +32,9 @@ class MainFrame final : public wxFrame {
     wxListBox*   m_pageListPanel;
     ConfigPanel* m_configPanel;
 
-    std::size_t         m_currentPageIdx = std::numeric_limits<std::size_t>::max();
-    Document            m_doc;
-    std::optional<Page> m_currentPage;
+    std::size_t              m_currentPageIdx = std::numeric_limits<std::size_t>::max();
+    Document                 m_doc;
+    std::optional<ImagePage> m_currentPage;
 
     bool Load(const std::filesystem::path& path);
     bool Save();

@@ -56,11 +56,10 @@ static void SetTextrue(GLuint texture, void* pixels, int width, int height) {
     glTexImage2D(GL_TEXTURE_2D, 0, 3, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, pixels);
 }
 
-void Canvas::SetPage(Page& page) {
+void Canvas::SetPage(ImagePage& page) {
     wxImage img = page.GetImage();
-    if (!img.IsOk()) {
-        return;
-    }
+    if (!img.IsOk()) return;
+
     if (IsLoaded()) {
         GetScaleModel().OnImageResize(img.GetSize());
     } else {
@@ -91,13 +90,13 @@ void Canvas::Clear() {
 
 void Canvas::ZoomIn() {
     if (!IsLoaded()) return;
-    GetScaleModel().Scale(ImageScaleModel::ZOOM_IN_RATE);
+    GetScaleModel().ScaleBy(ImageScaleModel::ZOOM_IN_RATE);
     Paint();
 }
 
 void Canvas::ZoomOut() {
     if (!IsLoaded()) return;
-    GetScaleModel().Scale(ImageScaleModel::ZOOM_OUT_RATE);
+    GetScaleModel().ScaleBy(ImageScaleModel::ZOOM_OUT_RATE);
     Paint();
 }
 
@@ -137,22 +136,22 @@ void Canvas::UpdateScrollbars() {
         return;
     }
     auto& model = GetScaleModel();
-    if (model.scaledSize.GetWidth() > model.windowSize.GetWidth()) {
+    if (model.GetScaledWidth() > model.GetWindowWidth()) {
         m_hScrollBar->SetScrollbar(
-            /*position=*/-model.offset.x,
-            /*thumbSize=*/model.windowSize.GetWidth(),
-            /*range    =*/model.scaledSize.GetWidth(),
-            /*pageSize =*/model.windowSize.GetWidth());
+            /*position=*/-model.GetOffsetX(),
+            /*thumbSize=*/model.GetWindowWidth(),
+            /*range    =*/model.GetScaledWidth(),
+            /*pageSize =*/model.GetWindowWidth());
         m_hScrollBar->Enable();
     } else {
         m_hScrollBar->Disable();
     }
-    if (model.scaledSize.GetHeight() > model.windowSize.GetHeight()) {
+    if (model.GetScaledHeight() > model.GetWindowHeight()) {
         m_vScrollBar->SetScrollbar(
-            /*position=*/-model.offset.y,
-            /*thumbSize=*/model.windowSize.GetHeight(),
-            /*range    =*/model.scaledSize.GetHeight(),
-            /*pageSize =*/model.windowSize.GetHeight());
+            /*position=*/-model.GetOffsetY(),
+            /*thumbSize=*/model.GetWindowHeight(),
+            /*range    =*/model.GetScaledHeight(),
+            /*pageSize =*/model.GetWindowHeight());
         m_vScrollBar->Enable();
     } else {
         m_vScrollBar->Disable();
@@ -257,11 +256,11 @@ void Canvas::Paint() {
         // 设置投影（透视投影）
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
-        glTranslated(GetScaleModel().offset.x, GetScaleModel().offset.y, 0);
-        glScaled(GetScaleModel().scale, GetScaleModel().scale, 1.0);
+        glTranslated(GetScaleModel().GetOffsetX(), GetScaleModel().GetOffsetY(), 0);
+        glScaled(GetScaleModel().GetScale(), GetScaleModel().GetScale(), 1.0);
 
         // 绑定纹理
-        wxSize size = GetScaleModel().imageSize;
+        wxSize size = GetScaleModel().GetImageSize();
         glEnable(GL_TEXTURE_2D);
         glBegin(GL_QUADS);
         glColor3d(1.0, 1.0, 1.0);
@@ -290,7 +289,7 @@ void Canvas::Paint() {
         }
 
         auto DrawLine = [&size, this](int width, double line_y) {
-            double w = FromDIP(width) / GetScaleModel().scale;
+            double w = FromDIP(width) / GetScaleModel().GetScale();
             glBegin(GL_QUADS);
             glVertex2d(0, line_y - w);
             glVertex2d(0, line_y + w);
@@ -305,8 +304,8 @@ void Canvas::Paint() {
             int y = m_mouseCurrentPosition->y;
             y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
 
-            auto search_line = m_page->SearchNearestLine(
-                y, FromDIP(static_cast<int>(5.0 / GetScaleModel().scale) + 1));
+            auto search_line = m_page->GetRef().SearchNearestLine(
+                y, FromDIP(static_cast<int>(5.0 / GetScaleModel().GetScale()) + 1));
             if (search_line.has_value()) {
                 deleting_line = *search_line;
                 glColor4d(0.15, 0.58, 0.36, 0.5);
@@ -315,7 +314,7 @@ void Canvas::Paint() {
         }
 
         glColor4d(0.30, 0.74, 0.52, 0.5);
-        for (int line : m_page->GetCropLines() | views::ignore(deleting_line)) {
+        for (int line : m_page->GetRef().GetCropLines() | views::ignore(deleting_line)) {
             DrawLine(2, line);
         }
 
@@ -357,7 +356,7 @@ void Canvas::OnMouseWheel(wxMouseEvent& event) {
     } else {  // zoom out
         factor = ImageScaleModel::ZOOM_OUT_RATE;
     }
-    GetScaleModel().Scale(factor, event.GetPosition());
+    GetScaleModel().ScaleBy(factor, event.GetPosition());
     Paint();
 }
 
@@ -429,11 +428,12 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     int y = mousePosition.y;
     y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
     if (m_isDeleting) {
-        int  threshold = static_cast<int>(5.0 / GetScaleModel().scale) + 1;
-        auto line      = m_page->SearchNearestLine(y, FromDIP(threshold));
-        if (line.has_value()) GetProcessor()->Submit(new EraseLineCommand{GetPage(), *line});
+        int  threshold = static_cast<int>(5.0 / GetScaleModel().GetScale()) + 1;
+        auto line      = m_page->GetRef().SearchNearestLine(y, FromDIP(threshold));
+        if (line.has_value())
+            GetProcessor()->Submit(new EraseLineCommand{GetPage().GetRef(), *line});
     } else {
-        GetProcessor()->Submit(new InsertLineCommand{GetPage(), y});
+        GetProcessor()->Submit(new InsertLineCommand{GetPage().GetRef(), y});
     }
     UpdateSelectArea();
     Paint();
@@ -509,14 +509,14 @@ void Canvas::OnKillFocus(wxFocusEvent& event) {
 void Canvas::OnHScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetX = -event.GetPosition();
-    GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().offset.x, 0));
+    GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().GetOffsetX(), 0));
     Paint();
 }
 
 void Canvas::OnVScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetY = -event.GetPosition();
-    GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().offset.y));
+    GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().GetOffsetY()));
     Paint();
 }
 

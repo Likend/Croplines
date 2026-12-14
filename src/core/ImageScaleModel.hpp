@@ -11,22 +11,27 @@ class ImageScaleModel {
     constexpr static double ZOOM_MIN      = 0.1;
     constexpr static double ZOOM_MAX      = 100;
 
-    wxSize imageSize;
-    wxSize windowSize;
-    wxSize scaledSize;  // keep sync with imageSize * scale;
-    // matrix trans
-    // [[scale,  0,      offset_x,
-    //   0,      scale,  offset_y ]]
-    double  scale;
-    wxPoint offset;
-
     ImageScaleModel(wxSize imageSize, wxSize windowSize, double scale);
     ImageScaleModel(wxSize imageSize, wxSize windowSize);
 
-    void Scale(double factor, wxPoint center);
-    void Scale(double factor) { Scale(factor, wxPoint{} + windowSize / 2); }
+    wxSize  GetImageSize() const { return m_imageSize; }
+    int     GetImageWidth() const { return GetImageSize().GetWidth(); }
+    int     GetImageHeight() const { return GetImageSize().GetHeight(); }
+    wxSize  GetWindowSize() const { return m_windowSize; }
+    int     GetWindowWidth() const { return GetWindowSize().GetWidth(); }
+    int     GetWindowHeight() const { return GetWindowSize().GetHeight(); }
+    wxSize  GetScaledSize() const { return m_scaledSize; }
+    int     GetScaledWidth() const { return GetScaledSize().GetWidth(); }
+    int     GetScaledHeight() const { return GetScaledSize().GetHeight(); }
+    double  GetScale() const { return m_scale; }
+    wxPoint GetOffset() const { return m_offset; }
+    int     GetOffsetX() const { return GetOffset().x; }
+    int     GetOffsetY() const { return GetOffset().y; }
+
+    void ScaleBy(double factor, wxPoint center);
+    void ScaleBy(double factor) { ScaleBy(factor, wxPoint{} + GetWindowSize() / 2); }
     void ScaleTo(double scale, wxPoint center);
-    void ScaleTo(double scale) { ScaleTo(scale, wxPoint{} + windowSize / 2); }
+    void ScaleTo(double scale) { ScaleTo(scale, wxPoint{} + GetWindowSize() / 2); }
     void Move(wxPoint dr);
     void MoveToCenter();
     void OnWindowResize(wxSize windowSizeNew);
@@ -37,17 +42,38 @@ class ImageScaleModel {
     double GetScaleSuitesHeight() const;
 
     wxRealPoint Transform(wxRealPoint point) const;
-    double      TransformX(double x) const { return scale * x + offset.x; }
-    double      TransformY(double y) const { return scale * y + offset.y; }
+    double      TransformX(double x) const { return GetScale() * x + GetOffsetX(); }
+    double      TransformY(double y) const { return GetScale() * y + GetOffsetY(); }
     wxRealPoint ReverseTransform(wxRealPoint point) const {
-        return (point - wxRealPoint(offset)) / scale;
+        return (point - wxRealPoint(GetOffset())) / GetScale();
     }
-    double ReverseTransformX(double x) const { return (x - offset.x) / scale; }
-    double ReverseTransformY(double y) const { return (y - offset.y) / scale; }
+    double ReverseTransformX(double x) const { return (x - GetOffsetX()) / GetScale(); }
+    double ReverseTransformY(double y) const { return (y - GetOffsetY()) / GetScale(); }
 
     bool IsInsideImage(wxRealPoint worldPoint) const;
 
    private:
-    void Clamp();
+    wxSize m_imageSize;
+    wxSize m_windowSize;
+    wxSize m_scaledSize;  // keep sync with `imageSize * scale` by `UpdateScaledSize()`
+    // Transform matrix:
+    // [[scale,  0,      offset.x,
+    //   0,      scale,  offset.y ]]
+    double  m_scale;
+    wxPoint m_offset;
+
+    void ClampOffset();
+    void UpdateScaledSize() { m_scaledSize = GetImageSize() * GetScale(); }
+
+    void SetWindowSize(wxSize windowSize) { m_windowSize = windowSize; }
+    void SetImageSize(wxSize imageSize) {
+        m_imageSize = imageSize;
+        UpdateScaledSize();
+    }
+    void SetScale(double scale) {
+        m_scale = scale;
+        UpdateScaledSize();
+    }
+    void SetOffset(wxPoint offset) { m_offset = offset; }
 };
 }  // namespace croplines

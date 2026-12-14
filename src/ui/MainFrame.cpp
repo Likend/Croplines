@@ -174,7 +174,7 @@ void MainFrame::SetCurrentPage(std::size_t page) {
     m_currentPageIdx = page;
     m_toolBar->EnableTool(wxID_UP, page != 0);
     m_toolBar->EnableTool(wxID_DOWN, page != m_doc.PagesSize() - 1);
-    m_currentPage.emplace(m_doc.LoadPage(page));
+    m_currentPage.emplace(m_doc.LoadImagePage(page));
     m_pageListPanel->SetSelection(static_cast<int>(page));
     m_canvas->SetPage(*m_currentPage);
     m_canvas->Refresh();
@@ -185,8 +185,8 @@ void MainFrame::SyncUIPageListPanel() {
     if (m_doc.IsLoad() && m_doc.PagesSize() != 0) {
         std::vector<wxString> file_names;
         file_names.reserve(m_doc.PagesSize());
-        std::ranges::transform(m_doc.GetData().pages, std::back_inserter(file_names),
-                               [](const PageData& page) { return wxString(page.path.filename()); });
+        std::ranges::transform(m_doc.GetPages(), std::back_inserter(file_names),
+                               [](const Page& page) { return wxString(page.GetImagePath()); });
 
         m_pageListPanel->Set(file_names);
     }
@@ -242,7 +242,7 @@ void MainFrame::OnCropAllPage(wxCommandEvent&) {
     if (m_canvas->IsLoaded()) {
         std::thread([this]() {
             for (size_t i = 0; i < m_doc.PagesSize(); i++) {
-                Page page = m_doc.LoadPage(i);
+                ImagePage page = m_doc.LoadImagePage(i);
                 CallAfter(
                     [this, i]() { SetStatusText(std::format("Page {} is croping...", i + 1)); });
                 page.SaveCrops(page.CalculateSelectAreas());
