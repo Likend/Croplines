@@ -8,6 +8,7 @@
 #include <iterator>
 #include <optional>
 #include <ranges>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -82,20 +83,19 @@ bool Document::Close() {
     return true;
 }
 
-void Document::SetModified(bool modified) { m_modified = modified; }
-
 Page Document::LoadPage(size_t index) {
     assert(index < PagesSize() && "indx out of range");
     auto& pageData = m_data->pages[index];
     return Page{*this, pageData};
 }
 
-bool Document::SaveAllCrops() {
+bool Document::SaveAllCrops(std::stop_token stopToken) {
     assert(IsLoad() && "Project not loaded!");
     bool success = true;
     for (size_t i = 0; i < PagesSize(); i++) {
+        if (stopToken.stop_requested()) return false;
         Page page = LoadPage(i);
-        success &= page.SaveCrops();
+        success &= page.SaveCrops(page.CalculateSelectAreas(stopToken));
     }
     return success;
 }

@@ -2,7 +2,12 @@
 
 #include <cmath>
 #include <optional>
+#include <stop_token>
+#include <thread>
+#include <utility>
+#include <vector>
 
+#include <wx/gdicmn.h>
 #include <wx/glcanvas.h>
 #include <wx/scrolbar.h>
 #include <wx/wx.h>
@@ -52,6 +57,8 @@ static void SetTextrue(GLuint texture, void* pixels, int width, int height) {
 }
 
 void Canvas::SetPage(Page& page) {
+    if (m_page == &page) return;
+
     wxImage img = page.GetImage();
     if (!img.IsOk()) {
         return;
@@ -62,6 +69,8 @@ void Canvas::SetPage(Page& page) {
         m_scaleModel = ImageScaleModel{img.GetSize(), GetContentSize()};
     }
     m_page = &page;
+    ClearSelectArea();
+    UpdateSelectArea();
 
     SetCurrent(m_glContext);
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
@@ -78,6 +87,8 @@ void Canvas::Clear() {
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     m_page = nullptr;
     m_scaleModel.reset();
+    m_selectAreasStopSource.request_stop();
+    m_selectAreasStopSource = {};
     Paint();
 }
 
@@ -271,7 +282,7 @@ void Canvas::Paint() {
         UpdateScrollbars();
 
         glColor4d(0.8, 0.84, 0.8, 0.25);
-        for (const wxRect& area : m_page->getSelectAreas()) {
+        for (const wxRect& area : GetSelectAreas()) {
             glBegin(GL_QUADS);
             glVertex2d(area.GetLeft(), area.GetTop());
             glVertex2d(area.GetLeft(), area.GetBottom());
@@ -322,6 +333,17 @@ void Canvas::Paint() {
     }
 
     SwapBuffers();
+}
+
+void Canvas::UpdateSelectArea() {
+    m_selectAreasStopSource.request_stop();
+    m_selectAreasStopSource = {};
+    std::thread([this, stopToken = m_selectAreasStopSource.get_token()]() {
+        std::vector<wxRect> result = m_page->CalculateSelectAreas(stopToken);
+        if (stopToken.stop_requested()) return;
+        m_selectAreas = std::move(result);
+        CallAfter(&Canvas::Paint);
+    }).detach();
 }
 
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
@@ -411,6 +433,7 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     } else {
         GetProcessor()->Submit(new InsertLineCommand{GetPage(), y});
     }
+    UpdateSelectArea();
     Paint();
 }
 

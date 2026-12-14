@@ -10,6 +10,7 @@
 #include <optional>
 #include <ranges>
 #include <set>
+#include <stop_token>
 #include <vector>
 
 #include <wx/gdicmn.h>
@@ -26,24 +27,22 @@ DocumentConfig& Page::GetConfig() const { return m_doc.GetConfig(); }
 
 bool Page::InsertLine(int line) {
     auto [it, modified] = m_pageData.crop_lines.insert(line);
-    m_modified |= modified;
-    GetDocument().SetModified();
+    GetDocument().UpdateModified(modified);
     return modified;
 }
 
 bool Page::EraseLine(int line) {
     bool modified = m_pageData.crop_lines.erase(line) != 0;
-    m_modified |= modified;
-    GetDocument().SetModified();
+    GetDocument().UpdateModified(modified);
     return modified;
 }
 
-bool Page::SaveCrops() {
+bool Page::SaveCrops(const std::vector<wxRect>& selectAreas) {
     if (!m_image.IsOk()) return false;
 
     std::size_t count = 1;
     fs::create_directories(GetConfig().output_dir);
-    for (wxRect area : getSelectAreas()) {
+    for (wxRect area : selectAreas) {
         wxImage sub_image = m_image.GetSubImage(area);
         // TODO
         // wxSize border_size = wxSize{static_cast<int>(config.border),
@@ -99,10 +98,9 @@ std::optional<int> Page::SearchNearestLine(int searchPosition, int threshold) co
     return std::nullopt;
 }
 
-static std::optional<wxRect> CalculateSelectArea(const wxImage& image, int filter_noise_size,
-                                                 int base_line) {
-    auto gray_data = ConvertToGrayscale(image.GetData(), image.GetWidth(), image.GetHeight());
-
+static std::optional<wxRect> CalculateSelectArea(std::stop_token stopToken, const wxImage& image,
+                                                 int filter_noise_size, int base_line) {
+    auto gray_data   = ConvertToGrayscale(image.GetData(), image.GetWidth(), image.GetHeight());
     auto binary_data = ThresholdOstu(gray_data.get(), image.GetWidth(), image.GetHeight());
 
     auto fill_areas =  //
@@ -120,6 +118,7 @@ static std::optional<wxRect> CalculateSelectArea(const wxImage& image, int filte
     int x_min = std::numeric_limits<int>::max(), x_max = std::numeric_limits<int>::min(),
         y_min = std::numeric_limits<int>::max(), y_max = std::numeric_limits<int>::min();
     for (const FillArea& fill_area : fill_areas) {
+        if (stopToken.stop_requested()) return {};
         x_min = std::min(fill_area.range.GetLeft(), x_min);
         x_max = std::max(fill_area.range.GetRight(), x_max);
         y_min = std::min(fill_area.range.GetTop(), y_min);
@@ -131,19 +130,20 @@ static std::optional<wxRect> CalculateSelectArea(const wxImage& image, int filte
     return wxRect{wxPoint{x_min, y_min + base_line}, wxPoint{x_max, y_max + base_line}};
 }
 
-void Page::CalculateSelectAreas() {
-    m_selectAreas.clear();
+std::vector<wxRect> Page::CalculateSelectAreas(std::stop_token stopToken) const {
+    std::vector<wxRect> selectAreas;
     assert(m_image.IsOk() && "Image not load!");
 
     auto view = views::concat(std::views::single(0), GetCropLines(),
                               std::views::single(m_image.GetHeight())) |
                 std::views::adjacent<2>;
     for (const auto& [line1, line2] : view) {
+        if (stopToken.stop_requested()) return {};
         wxImage subImage = m_image.GetSubImage(
             wxRect{wxPoint{0, line1}, wxSize{m_image.GetWidth(), line2 - line1}});
-        auto area = CalculateSelectArea(subImage, GetConfig().filter_noise_size, line1);
-        if (area) m_selectAreas.push_back(*area);
+        if (stopToken.stop_requested()) return {};
+        auto area = CalculateSelectArea(stopToken, subImage, GetConfig().filter_noise_size, line1);
+        if (area) selectAreas.push_back(*area);
     }
-
-    m_modified = false;
+    return selectAreas;
 }

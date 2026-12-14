@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <optional>
+#include <stop_token>
 
 #include <wx/cmdproc.h>
 
@@ -27,12 +28,13 @@ class Document {
     wxCommandProcessor* GetProcessor() const { return m_processor; }
 
     bool IsModified() const { return m_modified; }
-    void SetModified(bool modified = true);
+    void SetModified(bool modified = true) { m_modified = modified; }
+    void UpdateModified(bool modified = true) { m_modified |= modified; }
 
     size_t PagesSize() const { return m_data->pages.size(); };
     Page   LoadPage(size_t index);
 
-    bool SaveAllCrops();
+    bool SaveAllCrops(std::stop_token = {});
 
     DocumentData&   GetData() { return m_data.value(); }
     DocumentConfig& GetConfig() { return GetData().config; }

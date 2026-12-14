@@ -6,6 +6,8 @@
 #include <format>
 #include <iostream>
 #include <iterator>
+#include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -216,11 +218,15 @@ void MainFrame::OnRedo(wxCommandEvent&) {
 void MainFrame::OnCropCurrPage(wxCommandEvent&) {
     if (m_currentPage) {
         SetStatusText(std::format("Page {} is croping...", CurrentPage() + 1));
-        if (m_currentPage->SaveCrops()) {
-            SetStatusText(std::format("Page {} finished!", CurrentPage() + 1));
-        } else {
-            SetStatusText(std::format("Page {} failed!", CurrentPage() + 1));
-        }
+        std::thread([this]() {
+            std::string status;
+            if (m_currentPage->SaveCrops(m_currentPage->CalculateSelectAreas())) {
+                status = std::format("Page {} finished!", CurrentPage() + 1);
+            } else {
+                status = std::format("Page {} failed!", CurrentPage() + 1);
+            }
+            CallAfter([this, status]() { SetStatusText(status); });
+        }).detach();
     }
 }
 
@@ -228,16 +234,15 @@ void MainFrame::OnCropAllPage(wxCommandEvent&) {
     if (!m_doc.IsLoad()) return;
 
     if (m_canvas->IsLoaded()) {
-        // std::thread t([this]() {
-        for (size_t i = 0; i < m_doc.PagesSize(); i++) {
-            Page page = m_doc.LoadPage(i);
-            SetStatusText(std::format("Page {} is croping...", i + 1));
-            page.SaveCrops();
-        }
-        SetStatusText(wxT("Croping finised!"));
-        // });
-        // t.detach();
-        // TODO!
+        std::thread([this]() {
+            for (size_t i = 0; i < m_doc.PagesSize(); i++) {
+                Page page = m_doc.LoadPage(i);
+                CallAfter(
+                    [this, i]() { SetStatusText(std::format("Page {} is croping...", i + 1)); });
+                page.SaveCrops(page.CalculateSelectAreas());
+            }
+            CallAfter([this]() { SetStatusText(wxT("Croping finised!")); });
+        }).detach();
     }
 }
 
