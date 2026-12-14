@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <limits>
 #include <optional>
 
 #include <wx/aui/framemanager.h>
@@ -31,18 +32,18 @@ class MainFrame final : public wxFrame {
     wxListBox*   m_pageListPanel;
     ConfigPanel* m_configPanel;
 
-    std::size_t         m_currentPageIdx = 0;
-    Document            m_doc;
-    std::optional<Page> m_currentPage;
+    std::size_t              m_currentPageIdx = std::numeric_limits<std::size_t>::max();
+    Document                 m_doc;
+    std::optional<ImagePage> m_currentPage;
 
     bool Load(const std::filesystem::path& path);
     bool Save();
     bool Close();
 
-    std::size_t CurrentPage() const { return m_currentPageIdx; }
-    void        CurrentPage(std::size_t);
-    void        PrevPage() { CurrentPage(CurrentPage() - 1); }
-    void        NextPage() { CurrentPage(CurrentPage() + 1); }
+    std::size_t GetCurrentPage() const { return m_currentPageIdx; }
+    void        SetCurrentPage(std::size_t);
+    void        PrevPage() { SetCurrentPage(GetCurrentPage() - 1); }
+    void        NextPage() { SetCurrentPage(GetCurrentPage() + 1); }
 
     void SyncUIPageListPanel();
     void SyncUIConfigPanel();

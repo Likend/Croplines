@@ -1,17 +1,15 @@
 #pragma once
 
-#include <cstddef>
 #include <filesystem>
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <cereal/cereal.hpp>
 #include <cereal/details/helpers.hpp>
 #include <cereal/types/set.hpp>
 #include <cereal/types/vector.hpp>
-
-#include "utils/BoxedVector.hpp"
 
 namespace croplines {
 struct DocumentConfig {
@@ -43,33 +41,9 @@ struct PageData {
     }
 };
 
-class PageList : public BoxedVector<PageData> {
-   public:
-    PageList(size_t capacity = 0) { reserve(capacity); }
-
-    template <class Archive>
-    void save(Archive& ar) const {
-        ar(cereal::make_size_tag(size()));
-        for (const auto& p : *this) {
-            ar(p);
-        }
-    }
-
-    template <class Archive>
-    void load(Archive& ar) {
-        cereal::size_type size;
-        ar(cereal::make_size_tag(size));
-        clear();
-        reserve(size);
-        for (size_t i = 0; i < size; ++i) {
-            ar(emplace_back());
-        }
-    }
-};
-
 struct DocumentData {
-    DocumentConfig config;
-    PageList       pages;
+    DocumentConfig        config;
+    std::vector<PageData> pages;
 
     template <class Archive>
     void serialize(Archive& ar) {

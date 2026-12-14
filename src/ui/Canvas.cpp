@@ -2,7 +2,12 @@
 
 #include <cmath>
 #include <optional>
+#include <stop_token>
+#include <thread>
+#include <utility>
+#include <vector>
 
+#include <wx/gdicmn.h>
 #include <wx/glcanvas.h>
 #include <wx/scrolbar.h>
 #include <wx/wx.h>
@@ -51,17 +56,18 @@ static void SetTextrue(GLuint texture, void* pixels, int width, int height) {
     glTexImage2D(GL_TEXTURE_2D, 0, 3, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, pixels);
 }
 
-void Canvas::SetPage(Page& page) {
+void Canvas::SetPage(ImagePage& page) {
     wxImage img = page.GetImage();
-    if (!img.IsOk()) {
-        return;
-    }
+    if (!img.IsOk()) return;
+
     if (IsLoaded()) {
         GetScaleModel().OnImageResize(img.GetSize());
     } else {
         m_scaleModel = ImageScaleModel{img.GetSize(), GetContentSize()};
     }
     m_page = &page;
+    ClearSelectArea();
+    UpdateSelectArea();
 
     SetCurrent(m_glContext);
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
@@ -78,18 +84,19 @@ void Canvas::Clear() {
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     m_page = nullptr;
     m_scaleModel.reset();
+    StopUpdateSelectArea();
     Paint();
 }
 
 void Canvas::ZoomIn() {
     if (!IsLoaded()) return;
-    GetScaleModel().Scale(ImageScaleModel::ZOOM_IN_RATE);
+    GetScaleModel().ScaleBy(ImageScaleModel::ZOOM_IN_RATE);
     Paint();
 }
 
 void Canvas::ZoomOut() {
     if (!IsLoaded()) return;
-    GetScaleModel().Scale(ImageScaleModel::ZOOM_OUT_RATE);
+    GetScaleModel().ScaleBy(ImageScaleModel::ZOOM_OUT_RATE);
     Paint();
 }
 
@@ -129,22 +136,22 @@ void Canvas::UpdateScrollbars() {
         return;
     }
     auto& model = GetScaleModel();
-    if (model.scaledSize.GetWidth() > model.windowSize.GetWidth()) {
+    if (model.GetScaledWidth() > model.GetWindowWidth()) {
         m_hScrollBar->SetScrollbar(
-            /*position=*/-model.offset.x,
-            /*thumbSize=*/model.windowSize.GetWidth(),
-            /*range    =*/model.scaledSize.GetWidth(),
-            /*pageSize =*/model.windowSize.GetWidth());
+            /*position=*/-model.GetOffsetX(),
+            /*thumbSize=*/model.GetWindowWidth(),
+            /*range    =*/model.GetScaledWidth(),
+            /*pageSize =*/model.GetWindowWidth());
         m_hScrollBar->Enable();
     } else {
         m_hScrollBar->Disable();
     }
-    if (model.scaledSize.GetHeight() > model.windowSize.GetHeight()) {
+    if (model.GetScaledHeight() > model.GetWindowHeight()) {
         m_vScrollBar->SetScrollbar(
-            /*position=*/-model.offset.y,
-            /*thumbSize=*/model.windowSize.GetHeight(),
-            /*range    =*/model.scaledSize.GetHeight(),
-            /*pageSize =*/model.windowSize.GetHeight());
+            /*position=*/-model.GetOffsetY(),
+            /*thumbSize=*/model.GetWindowHeight(),
+            /*range    =*/model.GetScaledHeight(),
+            /*pageSize =*/model.GetWindowHeight());
         m_vScrollBar->Enable();
     } else {
         m_vScrollBar->Disable();
@@ -249,11 +256,11 @@ void Canvas::Paint() {
         // 设置投影（透视投影）
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
-        glTranslated(GetScaleModel().offset.x, GetScaleModel().offset.y, 0);
-        glScaled(GetScaleModel().scale, GetScaleModel().scale, 1.0);
+        glTranslated(GetScaleModel().GetOffsetX(), GetScaleModel().GetOffsetY(), 0);
+        glScaled(GetScaleModel().GetScale(), GetScaleModel().GetScale(), 1.0);
 
         // 绑定纹理
-        wxSize size = GetScaleModel().imageSize;
+        wxSize size = GetScaleModel().GetImageSize();
         glEnable(GL_TEXTURE_2D);
         glBegin(GL_QUADS);
         glColor3d(1.0, 1.0, 1.0);
@@ -270,7 +277,7 @@ void Canvas::Paint() {
         glDisable(GL_TEXTURE_2D);
 
         glColor4d(0.8, 0.84, 0.8, 0.25);
-        for (const wxRect& area : m_page->getSelectAreas()) {
+        for (const wxRect& area : GetSelectAreas()) {
             glBegin(GL_QUADS);
             glVertex2d(area.GetLeft(), area.GetTop());
             glVertex2d(area.GetLeft(), area.GetBottom());
@@ -286,7 +293,7 @@ void Canvas::Paint() {
         }
 
         glColor4d(0.30, 0.74, 0.52, 0.5);
-        for (int line : m_page->GetCropLines() | views::ignore(deleting_line)) {
+        for (int line : m_page->GetRef().GetCropLines() | views::ignore(m_deletingLine)) {
             PaintHorizonLine(2, line);
         }
 
@@ -305,8 +312,8 @@ void Canvas::Paint() {
 }
 
 void Canvas::PaintHorizonLine(int width, double y) {
-    wxSize size = GetScaleModel().imageSize;
-    double w    = FromDIP(width) / GetScaleModel().scale;
+    wxSize size = GetScaleModel().GetImageSize();
+    double w    = FromDIP(width) / GetScaleModel().GetScale();
     glBegin(GL_QUADS);
     glVertex2d(0, y - w);
     glVertex2d(0, y + w);
@@ -324,8 +331,23 @@ void Canvas::SetDeleting(bool isDeleting) {
 
 void Canvas::SetDeletingLine(int mousePositionY) {
     int y = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(mousePositionY)));
-    int threshold  = static_cast<int>(5.0 / GetScaleModel().scale) + 1;
-    m_deletingLine = m_page->SearchNearestLine(y, FromDIP(threshold));
+    int threshold  = static_cast<int>(5.0 / GetScaleModel().GetScale()) + 1;
+    m_deletingLine = m_page->GetRef().SearchNearestLine(y, FromDIP(threshold));
+}
+
+void Canvas::UpdateSelectArea() {
+    StopUpdateSelectArea();
+    std::thread([this, stopToken = m_selectAreasStopSource.get_token()]() {
+        std::vector<wxRect> result = m_page->CalculateSelectAreas(stopToken);
+        if (stopToken.stop_requested()) return;
+        m_selectAreas = std::move(result);
+        CallAfter(&Canvas::Paint);
+    }).detach();
+}
+
+void Canvas::StopUpdateSelectArea() {
+    m_selectAreasStopSource.request_stop();
+    m_selectAreasStopSource = {};
 }
 
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
@@ -337,7 +359,7 @@ void Canvas::OnMouseWheel(wxMouseEvent& event) {
     } else {  // zoom out
         factor = ImageScaleModel::ZOOM_OUT_RATE;
     }
-    GetScaleModel().Scale(factor, event.GetPosition());
+    GetScaleModel().ScaleBy(factor, event.GetPosition());
     Paint();
     UpdateScrollbars();
 }
@@ -409,11 +431,13 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
 
     int y = mousePosition.y;
     y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
+
     if (m_deletingLine.has_value()) {
-        GetProcessor()->Submit(new EraseLineCommand{GetPage(), *m_deletingLine});
+        GetProcessor()->Submit(new EraseLineCommand{GetPage().GetRef(), *m_deletingLine});
     } else {
-        GetProcessor()->Submit(new InsertLineCommand{GetPage(), y});
+        GetProcessor()->Submit(new InsertLineCommand{GetPage().GetRef(), y});
     }
+    UpdateSelectArea();
     Paint();
 }
 
@@ -478,14 +502,14 @@ void Canvas::OnKillFocus(wxFocusEvent& event) {
 void Canvas::OnHScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetX = -event.GetPosition();
-    GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().offset.x, 0));
+    GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().GetOffsetX(), 0));
     Paint();
 }
 
 void Canvas::OnVScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetY = -event.GetPosition();
-    GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().offset.y));
+    GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().GetOffsetY()));
     Paint();
 }
 

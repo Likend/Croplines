@@ -6,6 +6,9 @@
 #include <format>
 #include <iostream>
 #include <iterator>
+#include <limits>
+#include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -115,7 +118,7 @@ bool MainFrame::Load(const std::filesystem::path& path) {
     m_menuBar->Enable();
     SyncUIPageListPanel();
     SyncUIConfigPanel();
-    if (m_doc.PagesSize() != 0) CurrentPage(0);
+    SetCurrentPage(0);
     SetTitle(wxString(path.filename()));
     return true;
 }
@@ -160,16 +163,21 @@ bool MainFrame::Close() {
     return true;
 }
 
-void MainFrame::CurrentPage(std::size_t page) {
-    if (m_doc.IsLoad()) {
-        m_currentPageIdx = std::clamp(page, static_cast<std::size_t>(0), m_doc.PagesSize() - 1);
-        m_toolBar->EnableTool(wxID_UP, m_currentPageIdx != 0);
-        m_toolBar->EnableTool(wxID_DOWN, m_currentPageIdx != m_doc.PagesSize() - 1);
-        m_currentPage.emplace(m_doc.LoadPage(m_currentPageIdx));
-        m_pageListPanel->SetSelection(static_cast<int>(m_currentPageIdx));
-        m_canvas->SetPage(*m_currentPage);
-        m_canvas->Refresh();
+void MainFrame::SetCurrentPage(std::size_t page) {
+    if (!m_doc.IsLoad()) return;
+    if (m_doc.PagesSize() == 0) {
+        m_currentPageIdx = std::numeric_limits<std::size_t>::max();
+        return;
     }
+    page = std::clamp(page, static_cast<std::size_t>(0), m_doc.PagesSize() - 1);
+    if (page == m_currentPageIdx) return;
+    m_currentPageIdx = page;
+    m_toolBar->EnableTool(wxID_UP, page != 0);
+    m_toolBar->EnableTool(wxID_DOWN, page != m_doc.PagesSize() - 1);
+    m_currentPage.emplace(m_doc.LoadImagePage(page));
+    m_pageListPanel->SetSelection(static_cast<int>(page));
+    m_canvas->SetPage(*m_currentPage);
+    m_canvas->Refresh();
 }
 
 void MainFrame::SyncUIPageListPanel() {
@@ -177,8 +185,8 @@ void MainFrame::SyncUIPageListPanel() {
     if (m_doc.IsLoad() && m_doc.PagesSize() != 0) {
         std::vector<wxString> file_names;
         file_names.reserve(m_doc.PagesSize());
-        std::ranges::transform(m_doc.GetData().pages, std::back_inserter(file_names),
-                               [](const PageData& page) { return wxString(page.path.filename()); });
+        std::ranges::transform(m_doc.GetPages(), std::back_inserter(file_names),
+                               [](const Page& page) { return wxString(page.GetImagePath()); });
 
         m_pageListPanel->Set(file_names);
     }
@@ -215,12 +223,16 @@ void MainFrame::OnRedo(wxCommandEvent&) {
 
 void MainFrame::OnCropCurrPage(wxCommandEvent&) {
     if (m_currentPage) {
-        SetStatusText(std::format("Page {} is croping...", CurrentPage() + 1));
-        if (m_currentPage->SaveCrops()) {
-            SetStatusText(std::format("Page {} finished!", CurrentPage() + 1));
-        } else {
-            SetStatusText(std::format("Page {} failed!", CurrentPage() + 1));
-        }
+        SetStatusText(std::format("Page {} is croping...", GetCurrentPage() + 1));
+        std::thread([this]() {
+            std::string status;
+            if (m_currentPage->SaveCrops(m_currentPage->CalculateSelectAreas())) {
+                status = std::format("Page {} finished!", GetCurrentPage() + 1);
+            } else {
+                status = std::format("Page {} failed!", GetCurrentPage() + 1);
+            }
+            CallAfter([this, status]() { SetStatusText(status); });
+        }).detach();
     }
 }
 
@@ -228,16 +240,15 @@ void MainFrame::OnCropAllPage(wxCommandEvent&) {
     if (!m_doc.IsLoad()) return;
 
     if (m_canvas->IsLoaded()) {
-        // std::thread t([this]() {
-        for (size_t i = 0; i < m_doc.PagesSize(); i++) {
-            Page page = m_doc.LoadPage(i);
-            SetStatusText(std::format("Page {} is croping...", i + 1));
-            page.SaveCrops();
-        }
-        SetStatusText(wxT("Croping finised!"));
-        // });
-        // t.detach();
-        // TODO!
+        std::thread([this]() {
+            for (size_t i = 0; i < m_doc.PagesSize(); i++) {
+                ImagePage page = m_doc.LoadImagePage(i);
+                CallAfter(
+                    [this, i]() { SetStatusText(std::format("Page {} is croping...", i + 1)); });
+                page.SaveCrops(page.CalculateSelectAreas());
+            }
+            CallAfter([this]() { SetStatusText(wxT("Croping finised!")); });
+        }).detach();
     }
 }
 
@@ -261,8 +272,8 @@ void MainFrame::OnAbout(wxCommandEvent&) {
 }
 
 void MainFrame::OnClickListBox(wxCommandEvent& event) {
-    if (CurrentPage() != event.GetSelection()) {
-        CurrentPage(event.GetSelection());
+    if (GetCurrentPage() != event.GetSelection()) {
+        SetCurrentPage(event.GetSelection());
     }
 }
 

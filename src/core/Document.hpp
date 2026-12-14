@@ -2,12 +2,12 @@
 
 #include <cstddef>
 #include <filesystem>
-#include <optional>
 
 #include <wx/cmdproc.h>
 
 #include "core/DocumentData.hpp"
 #include "core/Page.hpp"
+#include "utils/BoxedVector.hpp"
 
 namespace croplines {
 
@@ -20,33 +20,28 @@ class Document {
     bool Load(const std::filesystem::path& path);
     bool Save();
     bool Close();
-    bool IsLoad() const { return m_data.has_value(); };
+    bool IsLoad() const { return !m_pages.empty(); };
 
-    const std::filesystem::path& GetPath() const { return cwd; }
-
-    wxCommandProcessor* GetProcessor() const { return m_processor; }
+   public:
+    const std::filesystem::path& GetPath() const { return m_cwd; }
+    wxCommandProcessor*          GetProcessor() const { return m_processor; }
 
     bool IsModified() const { return m_modified; }
-    void SetModified(bool modified = true);
+    void SetModified(bool modified = true) { m_modified = modified; }
+    void UpdateModified(bool modified = true) { m_modified |= modified; }
 
-    size_t PagesSize() const { return m_data->pages.size(); };
-    Page   LoadPage(size_t index);
+    const BoxedVector<Page>& GetPages() const { return m_pages; }
+    size_t                   PagesSize() const { return m_pages.size(); };
+    ImagePage                LoadImagePage(size_t index);
 
-    bool SaveAllCrops();
-
-    DocumentData&   GetData() { return m_data.value(); }
-    DocumentConfig& GetConfig() { return GetData().config; }
+    DocumentConfig& GetConfig() { return m_config; }
 
    private:
-    bool m_modified = false;
-
-    std::optional<DocumentData> m_data;
-
-    std::filesystem::path cwd;
-
-    wxCommandProcessor* m_processor = new wxCommandProcessor();
-
-    void InitializeEmptyProject();
+    DocumentConfig        m_config;
+    BoxedVector<Page>     m_pages;
+    std::filesystem::path m_cwd;
+    bool                  m_modified  = false;
+    wxCommandProcessor*   m_processor = new wxCommandProcessor();
 };
 
 }  // namespace croplines

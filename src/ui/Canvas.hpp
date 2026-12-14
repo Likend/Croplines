@@ -1,6 +1,8 @@
 #pragma once
 
 #include <optional>
+#include <stop_token>
+#include <vector>
 
 #include <wx/event.h>
 #include <wx/glcanvas.h>
@@ -22,12 +24,12 @@ class Canvas : public wxGLCanvas {
    public:
     Canvas(wxWindow* parent, wxWindowID id);
     ~Canvas() override;
-    void  SetPage(Page& page);
-    Page& GetPage() { return *m_page; }
+    void       SetPage(ImagePage& page);
+    ImagePage& GetPage() { return *m_page; }
 
     wxSize GetContentSize() const;
 
-    Document&           GetDocument() { return GetPage().GetDocument(); }
+    Document&           GetDocument() { return GetPage().GetRef().GetDocument(); }
     wxCommandProcessor* GetProcessor() { return GetDocument().GetProcessor(); }
 
     void             Clear();
@@ -47,7 +49,7 @@ class Canvas : public wxGLCanvas {
     std::optional<wxPoint> m_mouseDragStartPosition;
     std::optional<wxPoint> m_mouseCurrentPosition;
 
-    Page* m_page = nullptr;
+    ImagePage* m_page = nullptr;
 
     std::optional<ImageScaleModel> m_scaleModel;
 
@@ -62,7 +64,6 @@ class Canvas : public wxGLCanvas {
     const int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
     const int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
 
-   private:
     void LayoutScrollbars();
     void UpdateScrollbars();
 
@@ -73,6 +74,13 @@ class Canvas : public wxGLCanvas {
 
     void SetDeleting(bool isDeleting);
     void SetDeletingLine(int mousePositionY);
+
+    std::vector<wxRect>        m_selectAreas;
+    std::stop_source           m_selectAreasStopSource;
+    void                       ClearSelectArea() { m_selectAreas.clear(); }
+    void                       UpdateSelectArea();
+    void                       StopUpdateSelectArea();
+    const std::vector<wxRect>& GetSelectAreas() { return m_selectAreas; }
 
     void OnPaint(wxPaintEvent&) { Paint(); };
     void OnSize(wxSizeEvent&) { UpdateSize(); };

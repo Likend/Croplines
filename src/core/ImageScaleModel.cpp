@@ -7,79 +7,78 @@
 using namespace croplines;
 
 ImageScaleModel::ImageScaleModel(wxSize imageSize, wxSize windowSize, double scale)
-    : imageSize(imageSize), windowSize(windowSize), scale(scale) {
-    scaledSize = imageSize * scale;
+    : m_imageSize(imageSize), m_windowSize(windowSize), m_scale(scale) {
+    UpdateScaledSize();
     MoveToCenter();
 }
 
 ImageScaleModel::ImageScaleModel(wxSize imageSize, wxSize windowSize)
-    : imageSize(imageSize), windowSize(windowSize), scale(GetScaleSuitesPage()) {
-    scaledSize = imageSize * scale;
+    : m_imageSize(imageSize), m_windowSize(windowSize), m_scale(GetScaleSuitesPage()) {
+    UpdateScaledSize();
     MoveToCenter();
 }
 
-void ImageScaleModel::Clamp() {
-    wxSize border = windowSize - scaledSize;
+void ImageScaleModel::ClampOffset() {
+    wxSize border = GetWindowSize() - GetScaledSize();
     if (border.x < 0) {
-        offset.x = std::clamp(offset.x, border.x, 0);
+        m_offset.x = std::clamp(GetOffsetX(), border.x, 0);
     } else {
-        offset.x = std::clamp(offset.x, 0, border.x);
+        m_offset.x = std::clamp(GetOffsetX(), 0, border.x);
     }
     if (border.y < 0) {
-        offset.y = std::clamp(offset.y, border.y, 0);
+        m_offset.y = std::clamp(GetOffsetY(), border.y, 0);
     } else {
-        offset.y = std::clamp(offset.y, 0, border.y);
+        m_offset.y = std::clamp(GetOffsetY(), 0, border.y);
     }
 }
 
-void ImageScaleModel::Scale(double factor, wxPoint center) {
-    double scaleNew = scale * factor;
+void ImageScaleModel::ScaleBy(double factor, wxPoint center) {
+    double scaleNew = GetScale() * factor;
     if (scaleNew > ZOOM_MAX) {
-        factor = ZOOM_MAX / scale;
+        factor = ZOOM_MAX / GetScale();
     } else if (scaleNew < ZOOM_MIN) {
-        factor = ZOOM_MIN / scale;
+        factor = ZOOM_MIN / GetScale();
     }
-    scale *= factor;
-    offset     = center + factor * (offset - center);
-    scaledSize = imageSize * scale;
-    Clamp();
+    SetScale(GetScale() * factor);
+    SetOffset(center + factor * (GetOffset() - center));
+    ClampOffset();
 }
 
 void ImageScaleModel::ScaleTo(double scale, wxPoint center) {
     scale         = std::clamp(scale, ZOOM_MIN, ZOOM_MAX);
-    double factor = scale / this->scale;
-    this->scale   = scale;
-    offset        = center + factor * (offset - center);
-    scaledSize    = imageSize * scale;
-    Clamp();
+    double factor = scale / GetScale();
+    SetScale(scale);
+    SetOffset(center + factor * (GetOffset() - center));
+    ClampOffset();
 }
 
 void ImageScaleModel::Move(wxPoint dr) {
-    offset += dr;
-    Clamp();
+    SetOffset(GetOffset() + dr);
+    ClampOffset();
 }
 
-void ImageScaleModel::MoveToCenter() { offset = wxPoint{} + (windowSize - scaledSize) / 2; }
+void ImageScaleModel::MoveToCenter() {
+    SetOffset(wxPoint{} + (GetWindowSize() - GetScaledSize()) / 2);
+}
 
 void ImageScaleModel::OnWindowResize(wxSize windowSizeNew) {
-    offset += (windowSizeNew - windowSize) / 2;
-    windowSize = windowSizeNew;
-    Clamp();
+    SetOffset(GetOffset() + (windowSizeNew - GetWindowSize()) / 2);
+    SetWindowSize(windowSizeNew);
+    ClampOffset();
 }
 
 void ImageScaleModel::OnImageResize(wxSize imageSizeNew) {
-    offset += (imageSize - imageSizeNew) / 2 * scale;
-    imageSize  = imageSizeNew;
-    scaledSize = scale * imageSize;
-    Clamp();
+    SetOffset(GetOffset() + (GetImageSize() - imageSizeNew) / 2 * GetScale());
+    SetImageSize(imageSizeNew);
+    ClampOffset();
 }
 
 double ImageScaleModel::GetScaleSuitesWidth() const {
-    return static_cast<double>(windowSize.GetWidth()) / imageSize.GetWidth();
+    return static_cast<double>(GetWindowWidth()) / GetImageWidth();
 }
 
 double ImageScaleModel::GetScaleSuitesHeight() const {
-    return static_cast<double>(windowSize.GetHeight()) / imageSize.GetHeight();
+    return static_cast<double>(GetWindowHeight()) / GetImageHeight();
 }
 
 double ImageScaleModel::GetScaleSuitesPage() const {
@@ -88,9 +87,9 @@ double ImageScaleModel::GetScaleSuitesPage() const {
 
 bool ImageScaleModel::IsInsideImage(wxRealPoint worldPoint) const {
     wxRealPoint imagePoint = ReverseTransform(worldPoint);
-    return 0 <= imagePoint.x && imagePoint.x <= imageSize.GetWidth() && 0 <= imagePoint.y &&
-           imagePoint.y <= imageSize.GetHeight();
+    return 0 <= imagePoint.x && imagePoint.x <= GetImageWidth() && 0 <= imagePoint.y &&
+           imagePoint.y <= GetImageHeight();
 }
 wxRealPoint croplines::ImageScaleModel::Transform(wxRealPoint point) const {
-    return scale * point + wxRealPoint(offset);
+    return GetScale() * point + wxRealPoint(GetOffset());
 }
