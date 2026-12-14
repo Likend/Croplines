@@ -88,6 +88,7 @@ class Canvas : public wxGLCanvas {
     void OnMouseRightDown(wxMouseEvent&);
     void OnMouseRightUp(wxMouseEvent&);
     void OnMouseMotion(wxMouseEvent&);
+    void OnMouseLeave(wxMouseEvent&);
 
     void OnKeyDown(wxKeyEvent&);
     void OnKeyUp(wxKeyEvent&);
