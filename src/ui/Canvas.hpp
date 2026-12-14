@@ -42,7 +42,8 @@ class Canvas : public wxGLCanvas {
     void Zoom(double scale);
 
    private:
-    bool m_isDeleting = false;
+    bool               m_isDeleting = false;
+    std::optional<int> m_deletingLine;
 
     bool                   m_isMouseCaptured = false;
     std::optional<wxPoint> m_mouseDragStartPosition;
@@ -60,8 +61,8 @@ class Canvas : public wxGLCanvas {
     wxScrollBar* m_hScrollBar;
     wxScrollBar* m_vScrollBar;
 
-    int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
-    int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
+    const int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
+    const int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
 
     void LayoutScrollbars();
     void UpdateScrollbars();
@@ -69,6 +70,10 @@ class Canvas : public wxGLCanvas {
     void InitGL();
     void UpdateSize();
     void Paint();
+    void PaintHorizonLine(int width, double y);
+
+    void SetDeleting(bool isDeleting);
+    void SetDeletingLine(int mousePositionY);
 
     std::vector<wxRect>        m_selectAreas;
     std::stop_source           m_selectAreasStopSource;

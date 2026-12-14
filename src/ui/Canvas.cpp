@@ -276,8 +276,6 @@ void Canvas::Paint() {
         glEnd();
         glDisable(GL_TEXTURE_2D);
 
-        UpdateScrollbars();
-
         glColor4d(0.8, 0.84, 0.8, 0.25);
         for (const wxRect& area : GetSelectAreas()) {
             glBegin(GL_QUADS);
@@ -288,34 +286,15 @@ void Canvas::Paint() {
             glEnd();
         }
 
-        auto DrawLine = [&size, this](int width, double line_y) {
-            double w = FromDIP(width) / GetScaleModel().GetScale();
-            glBegin(GL_QUADS);
-            glVertex2d(0, line_y - w);
-            glVertex2d(0, line_y + w);
-            glVertex2d(size.GetWidth(), line_y + w);
-            glVertex2d(size.GetWidth(), line_y - w);
-            glEnd();
-        };
-
         // Draw cropped lines
-        std::optional<int> deleting_line;
-        if (m_isDeleting && m_mouseCurrentPosition) {
-            int y = m_mouseCurrentPosition->y;
-            y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
-
-            auto search_line = m_page->GetRef().SearchNearestLine(
-                y, FromDIP(static_cast<int>(5.0 / GetScaleModel().GetScale()) + 1));
-            if (search_line.has_value()) {
-                deleting_line = *search_line;
-                glColor4d(0.15, 0.58, 0.36, 0.5);
-                DrawLine(4, *deleting_line);
-            }
+        if (m_deletingLine.has_value()) {
+            glColor4d(0.15, 0.58, 0.36, 0.5);
+            PaintHorizonLine(4, *m_deletingLine);
         }
 
         glColor4d(0.30, 0.74, 0.52, 0.5);
-        for (int line : m_page->GetRef().GetCropLines() | views::ignore(deleting_line)) {
-            DrawLine(2, line);
+        for (int line : m_page->GetRef().GetCropLines() | views::ignore(m_deletingLine)) {
+            PaintHorizonLine(2, line);
         }
 
         // Draw mouse-hovering lines
@@ -325,11 +304,35 @@ void Canvas::Paint() {
             else
                 glColor4d(0.34, 0.61, 0.84, 0.5);
             double y = GetScaleModel().ReverseTransformY(m_mouseCurrentPosition->y);
-            DrawLine(2, y);
+            PaintHorizonLine(2, y);
         }
     }
 
     SwapBuffers();
+}
+
+void Canvas::PaintHorizonLine(int width, double y) {
+    wxSize size = GetScaleModel().GetImageSize();
+    double w    = FromDIP(width) / GetScaleModel().GetScale();
+    glBegin(GL_QUADS);
+    glVertex2d(0, y - w);
+    glVertex2d(0, y + w);
+    glVertex2d(size.GetWidth(), y + w);
+    glVertex2d(size.GetWidth(), y - w);
+    glEnd();
+}
+
+void Canvas::SetDeleting(bool isDeleting) {
+    if (isDeleting == m_isDeleting) return;
+    m_isDeleting = isDeleting;
+    if (!isDeleting) m_deletingLine.reset();
+    Paint();
+}
+
+void Canvas::SetDeletingLine(int mousePositionY) {
+    int y = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(mousePositionY)));
+    int threshold  = static_cast<int>(5.0 / GetScaleModel().GetScale()) + 1;
+    m_deletingLine = m_page->GetRef().SearchNearestLine(y, FromDIP(threshold));
 }
 
 void Canvas::UpdateSelectArea() {
@@ -358,6 +361,7 @@ void Canvas::OnMouseWheel(wxMouseEvent& event) {
     }
     GetScaleModel().ScaleBy(factor, event.GetPosition());
     Paint();
+    UpdateScrollbars();
 }
 
 void Canvas::OnMouseLeftDown(wxMouseEvent& event) {
@@ -427,11 +431,9 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
 
     int y = mousePosition.y;
     y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
-    if (m_isDeleting) {
-        int  threshold = static_cast<int>(5.0 / GetScaleModel().GetScale()) + 1;
-        auto line      = m_page->GetRef().SearchNearestLine(y, FromDIP(threshold));
-        if (line.has_value())
-            GetProcessor()->Submit(new EraseLineCommand{GetPage().GetRef(), *line});
+
+    if (m_deletingLine.has_value()) {
+        GetProcessor()->Submit(new EraseLineCommand{GetPage().GetRef(), *m_deletingLine});
     } else {
         GetProcessor()->Submit(new InsertLineCommand{GetPage().GetRef(), y});
     }
@@ -442,23 +444,23 @@ void Canvas::OnMouseRightUp(wxMouseEvent& event) {
 void Canvas::OnMouseMotion(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
-    wxPoint mouse_drag = event.GetPosition();
+    wxPoint mousePosition = event.GetPosition();
     if (m_mouseDragStartPosition && event.Dragging()) {
-        auto dr = mouse_drag - *m_mouseDragStartPosition;
+        auto dr = mousePosition - *m_mouseDragStartPosition;
         GetScaleModel().Move(dr);
-        *m_mouseDragStartPosition = mouse_drag;
-        Paint();
+        UpdateScrollbars();
+        *m_mouseDragStartPosition = mousePosition;
     }
 
+    if (m_isDeleting) SetDeletingLine(mousePosition.y);
+
     // if mouse inside image
-    wxPoint mouse_position = event.GetPosition();
-    if (GetScaleModel().IsInsideImage(mouse_position)) {
-        m_mouseCurrentPosition = mouse_position;
-        Paint();
+    if (GetScaleModel().IsInsideImage(mousePosition)) {
+        m_mouseCurrentPosition = mousePosition;
     } else if (m_mouseCurrentPosition) {
         m_mouseCurrentPosition = std::nullopt;
-        Paint();
     }
+    Paint();
 }
 
 void Canvas::OnMouseLeave(wxMouseEvent&) {
@@ -471,10 +473,7 @@ void Canvas::OnKeyUp(wxKeyEvent& event) {
 
     switch (event.GetKeyCode()) {
         case 'D':
-            if (m_isDeleting) {
-                m_isDeleting = false;
-                Paint();
-            }
+            SetDeleting(false);
             break;
     }
 }
@@ -484,10 +483,7 @@ void Canvas::OnKeyDown(wxKeyEvent& event) {
 
     switch (event.GetKeyCode()) {
         case 'D':
-            if (!m_isDeleting) {
-                m_isDeleting = true;
-                Paint();
-            }
+            SetDeleting(true);
             break;
     }
 }
@@ -495,10 +491,7 @@ void Canvas::OnKeyDown(wxKeyEvent& event) {
 void Canvas::OnKillFocus(wxFocusEvent& event) {
     if (!IsLoaded()) return;
 
-    if (m_isDeleting) {
-        m_isDeleting = false;
-        Paint();
-    }
+    SetDeleting(false);
     if (m_isMouseCaptured) {
         ReleaseMouse();
         m_isMouseCaptured = false;
