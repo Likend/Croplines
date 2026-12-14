@@ -14,6 +14,7 @@
 
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
+#include "utils/Views.hpp"
 
 using namespace croplines;
 
@@ -305,8 +306,7 @@ void Canvas::Paint() {
         }
 
         glColor4d(0.30, 0.74, 0.52, 0.5);
-        for (int line : m_page->GetCropLines()) {
-            if (deleting_line == line) continue;
+        for (int line : m_page->GetCropLines() | views::ignore(deleting_line)) {
             DrawLine(2, line);
         }
 

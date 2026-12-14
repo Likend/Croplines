@@ -211,4 +211,23 @@ struct concat_impl {
 
 inline constexpr detail::concat_impl concat{};
 }  // namespace views
+
+namespace views {
+namespace detail {
+struct ignore_impl {
+    template <std::ranges::viewable_range Rg, typename T>
+        requires std::equality_comparable_with<std::ranges::range_value_t<Rg>, T>
+    constexpr auto operator()(Rg&& rg, const T& t) const {
+        return this->operator()(t)(std::forward(rg));
+    }
+
+    template <typename T>
+    constexpr auto operator()(const T& t) const {
+        return std::views::filter([&t](const auto& item) { return item != t; });
+    }
+};
+}  // namespace detail
+
+inline constexpr detail::ignore_impl ignore{};
+}  // namespace views
 }  // namespace croplines
