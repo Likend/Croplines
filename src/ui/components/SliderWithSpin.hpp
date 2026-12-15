@@ -28,7 +28,6 @@ class SliderWithSpin : public wxPanel {
     void CallEvent(int value);
     void OnSliderChanging(wxCommandEvent&);
     void OnSpinChanged(wxSpinEvent&);
-    void OnSliderScrollEnd(wxScrollEvent&);
     void OnSliderChanged(wxScrollEvent&);
 
     wxDECLARE_EVENT_TABLE();

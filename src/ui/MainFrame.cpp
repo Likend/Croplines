@@ -56,7 +56,7 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
                                  .Layer(10)
                                  .ToolbarPane());
 
-    m_statusBar = new StatusBar(this);
+    m_statusBar = new StatusBar(this, wxID_ANY, m_scaleController);
     SetStatusBar(m_statusBar);
     SetStatusText("Ready");
 

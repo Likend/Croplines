@@ -88,10 +88,7 @@ class Canvas : public wxGLCanvas {
 
     void OnPaint(wxPaintEvent&) { Paint(); };
     void OnSize(wxSizeEvent&) { UpdateSize(); };
-    void OnScaleUpdate(ImageScaleUpdateEvent&) {
-        UpdateScrollbars();
-        Paint();
-    };
+    void OnScaleUpdate(ImageScaleUpdateEvent&);
 
     void OnMouseWheel(wxMouseEvent&);
     void OnMouseLeftDown(wxMouseEvent&);

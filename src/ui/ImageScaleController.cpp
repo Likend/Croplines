@@ -9,5 +9,5 @@ wxDEFINE_EVENT(croplines::wxEVT_IMAGE_SCALE_UPDATE, ImageScaleUpdateEvent);
 
 void croplines::ImageScaleController::SendEvent() {
     ImageScaleUpdateEvent event{};
-    wxPostEvent(this, event);
+    ProcessEvent(event);
 }

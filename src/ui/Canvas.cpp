@@ -329,6 +329,12 @@ void Canvas::StopUpdateSelectArea() {
     m_selectAreasStopSource = {};
 }
 
+void Canvas::OnScaleUpdate(ImageScaleUpdateEvent& event) {
+    UpdateScrollbars();
+    Paint();
+    event.Skip();
+};
+
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
