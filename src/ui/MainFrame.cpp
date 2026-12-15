@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
-#include <iostream>
 #include <iterator>
 #include <limits>
 #include <string>
@@ -309,13 +308,9 @@ class ChangeConfigCommand : public wxCommand {
           m_slider(slider),
           m_placeToModify(placeToMidify),
           m_newValue(newValue),
-          m_oldValue(placeToMidify) {
-        std::cout << "ChangeConfigCommand " << m_oldValue << " to " << m_newValue << std::endl;
-    }
+          m_oldValue(placeToMidify) {}
 
     bool Do() override {
-        std::cout << "Change current " << m_placeToModify << " from " << m_oldValue << " to "
-                  << m_newValue << std::endl;
         if (m_slider && m_slider->GetValue() != m_newValue) m_slider->SetValue(m_newValue);
         m_placeToModify = m_newValue;
         m_doc.SetModified();
@@ -323,8 +318,6 @@ class ChangeConfigCommand : public wxCommand {
     }
 
     bool Undo() override {
-        std::cout << "Change current " << m_placeToModify << " from " << m_newValue << " to "
-                  << m_oldValue << std::endl;
         if (m_slider && m_slider->GetValue() != m_oldValue) m_slider->SetValue(m_oldValue);
         m_placeToModify = m_oldValue;
         m_doc.SetModified();
