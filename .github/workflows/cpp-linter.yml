@@ -48,10 +48,10 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-cereal
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-common
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-common-libs
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-msw
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-msw-libs
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-common
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-common-libs
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-msw
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-msw-libs
             mingw-w64-ucrt-x86_64-tbb
 
       - name: Generate Compilation Database

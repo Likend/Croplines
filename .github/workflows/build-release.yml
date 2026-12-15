@@ -37,10 +37,10 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-cereal
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-common
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-common-libs
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-msw
-            mingw-w64-ucrt-x86_64-wxwidgets3.3-msw-libs
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-common
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-common-libs
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-msw
+            mingw-w64-ucrt-x86_64-wxwidgets3.4-msw-libs
             mingw-w64-ucrt-x86_64-tbb
             zip
 
@@ -75,7 +75,7 @@ jobs:
     needs: create-release
     runs-on: macos-latest
     env:
-      WX_VERSION: "3.3.4"
+      WX_VERSION: "3.4.0"
       MACOSX_DEPLOYMENT_TARGET: "26.0"
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
