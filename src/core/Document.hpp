@@ -20,7 +20,7 @@ class Document {
     bool Load(const std::filesystem::path& path);
     bool Save();
     bool Close();
-    bool IsLoad() const { return !m_pages.empty(); };
+    bool IsLoaded() const { return !m_pages.empty(); };
 
    public:
     const std::filesystem::path& GetPath() const { return m_cwd; }

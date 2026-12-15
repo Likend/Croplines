@@ -11,6 +11,7 @@ class ImageScaleModel {
     constexpr static double ZOOM_MIN      = 0.1;
     constexpr static double ZOOM_MAX      = 100;
 
+    ImageScaleModel() : ImageScaleModel({}, {}, 1) {};
     ImageScaleModel(wxSize imageSize, wxSize windowSize, double scale);
     ImageScaleModel(wxSize imageSize, wxSize windowSize);
 
@@ -51,6 +52,12 @@ class ImageScaleModel {
     double ReverseTransformY(double y) const { return (y - GetOffsetY()) / GetScale(); }
 
     bool IsInsideImage(wxRealPoint worldPoint) const;
+
+    bool operator==(this const ImageScaleModel& self, const ImageScaleModel& other) {
+        return self.GetImageSize() == other.GetImageSize() &&
+               self.GetWindowSize() == other.GetWindowSize() &&
+               self.GetScale() == other.GetScale() && self.GetOffset() == other.GetOffset();
+    }
 
    private:
     wxSize m_imageSize;

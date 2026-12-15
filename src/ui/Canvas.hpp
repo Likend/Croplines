@@ -7,7 +7,10 @@
 #include <wx/event.h>
 #include <wx/glcanvas.h>
 #include <wx/scrolbar.h>
+#include <wx/vector.h>
 #include <wx/wx.h>
+
+#include "ui/ImageScaleController.hpp"
 // include wx before gl
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
@@ -22,7 +25,7 @@
 namespace croplines {
 class Canvas : public wxGLCanvas {
    public:
-    Canvas(wxWindow* parent, wxWindowID id);
+    Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& controller);
     ~Canvas() override;
     void       SetPage(ImagePage& page);
     ImagePage& GetPage() { return *m_page; }
@@ -32,16 +35,12 @@ class Canvas : public wxGLCanvas {
     Document&           GetDocument() { return GetPage().GetRef().GetDocument(); }
     wxCommandProcessor* GetProcessor() { return GetDocument().GetProcessor(); }
 
-    void             Clear();
-    bool             IsLoaded() const { return m_page != nullptr; }
-    ImageScaleModel& GetScaleModel() { return m_scaleModel.value(); }
-
-    void ZoomIn();
-    void ZoomOut();
-    void ZoomFit();
-    void Zoom(double scale);
+    void Clear();
+    bool IsLoaded() const { return m_page != nullptr; }
 
    private:
+    ImageScaleController& m_scaleController;
+
     bool               m_isDeleting = false;
     std::optional<int> m_deletingLine;
 
@@ -50,8 +49,6 @@ class Canvas : public wxGLCanvas {
     std::optional<wxPoint> m_mouseCurrentPosition;
 
     ImagePage* m_page = nullptr;
-
-    std::optional<ImageScaleModel> m_scaleModel;
 
     wxGLContext m_glContext{this};
     GLuint      m_glTexture = 0;
@@ -63,6 +60,13 @@ class Canvas : public wxGLCanvas {
 
     const int m_vscrollWidth  = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
     const int m_hscrollHeight = wxSystemSettings::GetMetric(wxSYS_HSCROLL_Y, this);
+
+    const ImageScaleModel& GetScaleModel() { return m_scaleController.GetModel(); }
+    template <typename Fn>
+        requires std::is_invocable_v<Fn, ImageScaleModel&>
+    void UpdateScaleModel(Fn fn) const {
+        m_scaleController.UpdateModel(fn);
+    }
 
     void LayoutScrollbars();
     void UpdateScrollbars();
@@ -84,6 +88,10 @@ class Canvas : public wxGLCanvas {
 
     void OnPaint(wxPaintEvent&) { Paint(); };
     void OnSize(wxSizeEvent&) { UpdateSize(); };
+    void OnScaleUpdate(ImageScaleUpdateEvent&) {
+        UpdateScrollbars();
+        Paint();
+    };
 
     void OnMouseWheel(wxMouseEvent&);
     void OnMouseLeftDown(wxMouseEvent&);

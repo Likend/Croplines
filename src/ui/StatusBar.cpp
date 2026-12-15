@@ -1,8 +1,6 @@
 #include "ui/StatusBar.hpp"
 
-#include <wx/event.h>
-#include <wx/gdicmn.h>
-#include <wx/osx/statusbr.h>
+#include <wx/wx.h>
 
 using namespace croplines;
 
@@ -23,7 +21,6 @@ void StatusBar::OnSize(wxSizeEvent& event) {
         int offsetY = (labelRect.height - m_zoomLabel->GetBestSize().GetHeight()) / 2;
         m_zoomLabel->SetSize(labelRect.x + 2, labelRect.y + offsetY, labelRect.GetWidth() - 4,
                              labelRect.GetHeight());
-        std::cout << "LabelRect height=" << labelRect.GetHeight() << std::endl;
     }
     wxRect sliderRect;
     if (GetFieldRect(2, sliderRect)) {
