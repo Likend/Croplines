@@ -7,12 +7,9 @@
 #include <utility>
 #include <vector>
 
-#include <wx/gdicmn.h>
 #include <wx/glcanvas.h>
-#include <wx/scrolbar.h>
 #include <wx/wx.h>
 
-#include "ui/ImageScaleController.hpp"
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
 #else
@@ -21,6 +18,7 @@
 
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
+#include "ui/ImageScaleController.hpp"
 #include "utils/Views.hpp"
 
 using namespace croplines;
@@ -164,7 +162,6 @@ void Canvas::UpdateSize() {
     SetCurrent(m_glContext);
     LayoutScrollbars();
     UpdateScaleModel([this](auto& model) { model.OnWindowResize(GetContentSize()); });
-    Paint();
 }
 
 /**

@@ -4,13 +4,9 @@
 #include <stop_token>
 #include <vector>
 
-#include <wx/event.h>
 #include <wx/glcanvas.h>
-#include <wx/scrolbar.h>
-#include <wx/vector.h>
 #include <wx/wx.h>
 
-#include "ui/ImageScaleController.hpp"
 // include wx before gl
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
@@ -21,6 +17,7 @@
 #include "core/Document.hpp"
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
+#include "ui/ImageScaleController.hpp"
 
 namespace croplines {
 class Canvas : public wxGLCanvas {
