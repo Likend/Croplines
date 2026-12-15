@@ -1,8 +1,5 @@
 #pragma once
 
-#include <wx/event.h>
-#include <wx/object.h>
-#include <wx/panel.h>
 #include <wx/spinctrl.h>
 #include <wx/wx.h>
 
@@ -28,7 +25,6 @@ class SliderWithSpin : public wxPanel {
     void CallEvent(int value);
     void OnSliderChanging(wxCommandEvent&);
     void OnSpinChanged(wxSpinEvent&);
-    void OnSliderScrollEnd(wxScrollEvent&);
     void OnSliderChanged(wxScrollEvent&);
 
     wxDECLARE_EVENT_TABLE();

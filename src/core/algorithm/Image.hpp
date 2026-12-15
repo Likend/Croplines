@@ -5,7 +5,7 @@
 #include <generator>
 #include <memory>
 
-#include <wx/gdicmn.h>
+#include <wx/wx.h>
 
 namespace croplines {
 std::unique_ptr<std::uint8_t[]> ConvertToGrayscale(const std::uint8_t* img, int width, int height);

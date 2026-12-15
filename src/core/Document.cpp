@@ -64,7 +64,7 @@ bool Document::Load(const fs::path& path) {
 }
 
 bool Document::Save() {
-    assert(IsLoad() && "Project not loaded!");
+    assert(IsLoaded() && "Project not loaded!");
     const fs::path prj_path = m_cwd / PROJECT_FILE_NAME;
 
     DocumentData data;
@@ -81,12 +81,12 @@ bool Document::Save() {
 }
 
 bool Document::Close() {
-    assert(IsLoad() && "Project not loaded!");
+    assert(IsLoaded() && "Project not loaded!");
     m_modified = false;
     m_config   = {};
+    m_processor->ClearCommands();
     m_pages.clear();
     m_cwd.clear();
-    m_processor->ClearCommands();
     return true;
 }
 

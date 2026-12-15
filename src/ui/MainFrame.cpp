@@ -14,16 +14,17 @@
 
 #include <wx/aboutdlg.h>
 #include <wx/aui/framemanager.h>
-#include <wx/log.h>
 #include <wx/wx.h>
 
 #include "core/Document.hpp"
 #include "core/DocumentData.hpp"
+#include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
 #include "ui/Canvas.hpp"
 #include "ui/components/SliderWithSpin.hpp"
 #include "ui/ConfigPanel.hpp"
 #include "ui/Defs.hpp"
+#include "ui/StatusBar.hpp"
 #include "ui/ToolBar.hpp"
 
 using namespace croplines;
@@ -54,7 +55,9 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
                                  .Layer(10)
                                  .ToolbarPane());
 
-    m_statusBar = CreateStatusBar(1, wxSTB_SIZEGRIP, wxID_ANY);
+    m_statusBar = new StatusBar(this, wxID_ANY, m_scaleController);
+    SetStatusBar(m_statusBar);
+    SetStatusText("Ready");
 
     auto* m_canvasPanel = new wxPanel{this, wxID_ANY};
     m_mgr.AddPane(m_canvasPanel, wxAuiPaneInfo()
@@ -66,7 +69,7 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
                                      .FloatingSize(wxDefaultSize)
                                      .CentrePane());
     auto* bSizer = new wxBoxSizer{wxVERTICAL};
-    m_canvas     = new Canvas{m_canvasPanel, wxID_ANY};
+    m_canvas     = new Canvas{m_canvasPanel, wxID_ANY, m_scaleController};
     bSizer->Add(m_canvas, 1, wxEXPAND, 5);
     m_canvasPanel->SetSizer(bSizer);
     m_canvasPanel->Layout();
@@ -108,7 +111,7 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
 }
 
 bool MainFrame::Load(const std::filesystem::path& path) {
-    if (m_doc.IsLoad()) {
+    if (m_doc.IsLoaded()) {
         if (!Close()) return false;
     }
 
@@ -140,7 +143,7 @@ static bool ShowCloseDialog(wxWindow* parent, Document& doc) {
 }
 
 bool MainFrame::Save() {
-    if (m_doc.IsLoad()) {
+    if (IsLoaded()) {
         m_doc.Save();
         return true;
     }
@@ -148,7 +151,7 @@ bool MainFrame::Save() {
 }
 
 bool MainFrame::Close() {
-    if (m_doc.IsLoad()) {
+    if (IsLoaded()) {
         if (m_doc.IsModified()) {
             if (!ShowCloseDialog(this, m_doc)) return false;
         }
@@ -164,7 +167,7 @@ bool MainFrame::Close() {
 }
 
 void MainFrame::SetCurrentPage(std::size_t page) {
-    if (!m_doc.IsLoad()) return;
+    if (!IsLoaded()) return;
     if (m_doc.PagesSize() == 0) {
         m_currentPageIdx = std::numeric_limits<std::size_t>::max();
         return;
@@ -182,7 +185,7 @@ void MainFrame::SetCurrentPage(std::size_t page) {
 
 void MainFrame::SyncUIPageListPanel() {
     m_pageListPanel->Clear();
-    if (m_doc.IsLoad() && m_doc.PagesSize() != 0) {
+    if (IsLoaded() && m_doc.PagesSize() != 0) {
         std::vector<wxString> file_names;
         file_names.reserve(m_doc.PagesSize());
         std::ranges::transform(m_doc.GetPages(), std::back_inserter(file_names),
@@ -195,7 +198,7 @@ void MainFrame::SyncUIPageListPanel() {
 void MainFrame::SyncUIConfigPanel() { m_configPanel->SyncUI(m_doc.GetConfig()); }
 
 void MainFrame::OnLoad(wxCommandEvent&) {
-    if (m_doc.IsLoad() && m_doc.IsModified()) {
+    if (m_doc.IsLoaded() && m_doc.IsModified()) {
         if (!ShowCloseDialog(this, m_doc)) return;
     }
     wxDirDialog dir_dialog(this, wxT("选择目录"), wxEmptyString,
@@ -208,17 +211,36 @@ void MainFrame::OnLoad(wxCommandEvent&) {
 }
 
 void MainFrame::OnUndo(wxCommandEvent&) {
-    if (m_doc.IsLoad()) {
+    if (IsLoaded()) {
         m_doc.GetProcessor()->Undo();
         m_canvas->Refresh();
     }
 }
 
 void MainFrame::OnRedo(wxCommandEvent&) {
-    if (m_doc.IsLoad()) {
+    if (IsLoaded()) {
         m_doc.GetProcessor()->Redo();
         m_canvas->Refresh();
     }
+}
+
+void MainFrame::OnZoomIn(wxCommandEvent&) {
+    UpdateScaleModel([](auto& model) { model.ScaleBy(ImageScaleModel::ZOOM_IN_RATE); });
+}
+
+void MainFrame::OnZoomOut(wxCommandEvent&) {
+    UpdateScaleModel([](auto& model) { model.ScaleBy(ImageScaleModel::ZOOM_OUT_RATE); });
+}
+
+void MainFrame::OnZoomFit(wxCommandEvent&) {
+    UpdateScaleModel([](auto& model) {
+        model.ScaleTo(model.GetScaleSuitesPage());
+        model.MoveToCenter();
+    });
+}
+
+void MainFrame::OnZoom100(wxCommandEvent&) {
+    UpdateScaleModel([](auto& model) { model.ScaleTo(1.0); });
 }
 
 void MainFrame::OnCropCurrPage(wxCommandEvent&) {
@@ -237,7 +259,7 @@ void MainFrame::OnCropCurrPage(wxCommandEvent&) {
 }
 
 void MainFrame::OnCropAllPage(wxCommandEvent&) {
-    if (!m_doc.IsLoad()) return;
+    if (!IsLoaded()) return;
 
     if (m_canvas->IsLoaded()) {
         std::thread([this]() {
@@ -373,5 +395,4 @@ wxBEGIN_EVENT_TABLE(MainFrame, wxFrame)
     EVT_UPDATE_UI(wxID_UNDO, MainFrame::OnUpdateUndo)
     EVT_UPDATE_UI(wxID_REDO, MainFrame::OnUpdateRedo)
     EVT_UPDATE_UI(wxID_SAVE, MainFrame::OnUpdateSave)
-
 wxEND_EVENT_TABLE();

@@ -7,10 +7,9 @@
 #include <utility>
 #include <vector>
 
-#include <wx/gdicmn.h>
 #include <wx/glcanvas.h>
-#include <wx/scrolbar.h>
 #include <wx/wx.h>
+
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
 #else
@@ -19,6 +18,7 @@
 
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
+#include "ui/ImageScaleController.hpp"
 #include "utils/Views.hpp"
 
 using namespace croplines;
@@ -30,9 +30,10 @@ enum {
 };
 }
 
-Canvas::Canvas(wxWindow* parent, wxWindowID id)
+Canvas::Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& controller)
     : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize,
                  /*style=*/wxFULL_REPAINT_ON_RESIZE),
+      m_scaleController(controller),
       m_hScrollBar(
           new wxScrollBar(this, scrollbarID_H, wxDefaultPosition, wxDefaultSize, wxSB_HORIZONTAL)),
       m_vScrollBar(
@@ -40,6 +41,9 @@ Canvas::Canvas(wxWindow* parent, wxWindowID id)
     LayoutScrollbars();
     UpdateScrollbars();
     InitGL();
+
+    m_scaleController.Bind(wxEVT_IMAGE_SCALE_UPDATE, &Canvas::OnScaleUpdate, this);
+    // Unbind this method is not nesessary
 }
 
 Canvas::~Canvas() {
@@ -60,20 +64,20 @@ void Canvas::SetPage(ImagePage& page) {
     wxImage img = page.GetImage();
     if (!img.IsOk()) return;
 
-    if (IsLoaded()) {
-        GetScaleModel().OnImageResize(img.GetSize());
-    } else {
-        m_scaleModel = ImageScaleModel{img.GetSize(), GetContentSize()};
-    }
-    m_page = &page;
-    ClearSelectArea();
-    UpdateSelectArea();
-
     SetCurrent(m_glContext);
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     glGenTextures(1, &m_glTexture);
     SetTextrue(m_glTexture, img.GetData(), img.GetWidth(), img.GetHeight());
-    Paint();
+
+    bool isLoaded = IsLoaded();
+    m_page        = &page;
+    ClearSelectArea();
+    UpdateSelectArea();
+    UpdateScaleModel([imgSize = img.GetSize(), this, isLoaded](ImageScaleModel& model) {
+        model.OnImageResize(imgSize);
+        model.OnWindowResize(GetContentSize());
+        if (!isLoaded) model.ScaleTo(model.GetScaleSuitesPage());
+    });
 }
 
 wxSize Canvas::GetContentSize() const {
@@ -83,35 +87,8 @@ wxSize Canvas::GetContentSize() const {
 void Canvas::Clear() {
     if (m_glTexture) glDeleteTextures(1, &m_glTexture);
     m_page = nullptr;
-    m_scaleModel.reset();
     StopUpdateSelectArea();
     Paint();
-}
-
-void Canvas::ZoomIn() {
-    if (!IsLoaded()) return;
-    GetScaleModel().ScaleBy(ImageScaleModel::ZOOM_IN_RATE);
-    Paint();
-}
-
-void Canvas::ZoomOut() {
-    if (!IsLoaded()) return;
-    GetScaleModel().ScaleBy(ImageScaleModel::ZOOM_OUT_RATE);
-    Paint();
-}
-
-void Canvas::ZoomFit() {
-    if (!IsLoaded()) return;
-    GetScaleModel().ScaleTo(GetScaleModel().GetScaleSuitesPage());
-    GetScaleModel().MoveToCenter();
-    Paint();
-}
-
-void Canvas::Zoom(double scale) {
-    if (IsLoaded()) {
-        GetScaleModel().ScaleTo(scale);
-        Paint();
-    }
 }
 
 void Canvas::LayoutScrollbars() {
@@ -135,7 +112,7 @@ void Canvas::UpdateScrollbars() {
         m_vScrollBar->Disable();
         return;
     }
-    auto& model = GetScaleModel();
+    const auto& model = GetScaleModel();
     if (model.GetScaledWidth() > model.GetWindowWidth()) {
         m_hScrollBar->SetScrollbar(
             /*position=*/-model.GetOffsetX(),
@@ -183,9 +160,8 @@ void Canvas::InitGL() {
 
 void Canvas::UpdateSize() {
     SetCurrent(m_glContext);
-    if (IsLoaded()) GetScaleModel().OnWindowResize(GetContentSize());
     LayoutScrollbars();
-    Paint();
+    UpdateScaleModel([this](auto& model) { model.OnWindowResize(GetContentSize()); });
 }
 
 /**
@@ -350,6 +326,12 @@ void Canvas::StopUpdateSelectArea() {
     m_selectAreasStopSource = {};
 }
 
+void Canvas::OnScaleUpdate(ImageScaleUpdateEvent& event) {
+    UpdateScrollbars();
+    Paint();
+    event.Skip();
+};
+
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
@@ -359,9 +341,7 @@ void Canvas::OnMouseWheel(wxMouseEvent& event) {
     } else {  // zoom out
         factor = ImageScaleModel::ZOOM_OUT_RATE;
     }
-    GetScaleModel().ScaleBy(factor, event.GetPosition());
-    Paint();
-    UpdateScrollbars();
+    UpdateScaleModel([&](auto& model) { model.ScaleBy(factor, event.GetPosition()); });
 }
 
 void Canvas::OnMouseLeftDown(wxMouseEvent& event) {
@@ -447,8 +427,7 @@ void Canvas::OnMouseMotion(wxMouseEvent& event) {
     wxPoint mousePosition = event.GetPosition();
     if (m_mouseDragStartPosition && event.Dragging()) {
         auto dr = mousePosition - *m_mouseDragStartPosition;
-        GetScaleModel().Move(dr);
-        UpdateScrollbars();
+        UpdateScaleModel([dr](auto& model) { model.Move(dr); });
         *m_mouseDragStartPosition = mousePosition;
     }
 
@@ -502,19 +481,19 @@ void Canvas::OnKillFocus(wxFocusEvent& event) {
 void Canvas::OnHScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetX = -event.GetPosition();
-    GetScaleModel().Move(wxPoint(newOffsetX - GetScaleModel().GetOffsetX(), 0));
-    Paint();
+    UpdateScaleModel(
+        [newOffsetX](auto& model) { model.Move(wxPoint(newOffsetX - model.GetOffsetX(), 0)); });
 }
 
 void Canvas::OnVScroll(wxScrollEvent& event) {
     if (!IsLoaded()) return;
     int newOffsetY = -event.GetPosition();
-    GetScaleModel().Move(wxPoint(0, newOffsetY - GetScaleModel().GetOffsetY()));
-    Paint();
+    UpdateScaleModel(
+        [newOffsetY](auto& model) { model.Move(wxPoint(0, newOffsetY - model.GetOffsetY())); });
 }
 
 // clang-format off
-wxBEGIN_EVENT_TABLE(Canvas, wxPanel)
+wxBEGIN_EVENT_TABLE(Canvas, wxGLCanvas)
     EVT_PAINT(Canvas::OnPaint)
     EVT_SIZE(Canvas::OnSize)
 

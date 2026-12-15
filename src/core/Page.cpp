@@ -13,7 +13,7 @@
 #include <stop_token>
 #include <vector>
 
-#include <wx/gdicmn.h>
+#include <wx/wx.h>
 
 #include "core/algorithm/Image.hpp"
 #include "core/Document.hpp"
@@ -89,8 +89,8 @@ bool ImagePage::SaveCrops(const std::vector<wxRect>& selectAreas) {
                                 m_image.GetOptionInt(wxIMAGE_OPTION_TIFF_COMPRESSION));
 
         fs::path file_path = GetRef().GetConfig().output_dir /
-                             std::format("{}-{}{}", GetRef().GetImagePath().stem().string(),
-                                         count, GetRef().GetImagePath().extension().string());
+                             std::format("{}-{}{}", GetRef().GetImagePath().stem().string(), count,
+                                         GetRef().GetImagePath().extension().string());
         // bitmap.SaveFile(wxString(file_path), image.GetType());
         sub_image.SaveFile(wxString(file_path), m_image.GetType());
         count++;
@@ -142,8 +142,8 @@ std::vector<wxRect> ImagePage::CalculateSelectAreas(std::stop_token stopToken) c
         wxImage subImage = m_image.GetSubImage(
             wxRect{wxPoint{0, line1}, wxSize{m_image.GetWidth(), line2 - line1}});
         if (stopToken.stop_requested()) return {};
-        auto area = CalculateSelectArea(stopToken, subImage,
-                                        GetRef().GetConfig().filter_noise_size, line1);
+        auto area =
+            CalculateSelectArea(stopToken, subImage, GetRef().GetConfig().filter_noise_size, line1);
         if (area) selectAreas.push_back(*area);
     }
     return selectAreas;
