@@ -1,5 +1,5 @@
 #pragma once
-#include <wx/gdicmn.h>
+
 #include <wx/wx.h>
 
 namespace croplines {

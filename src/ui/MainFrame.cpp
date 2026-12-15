@@ -14,7 +14,6 @@
 
 #include <wx/aboutdlg.h>
 #include <wx/aui/framemanager.h>
-#include <wx/log.h>
 #include <wx/wx.h>
 
 #include "core/Document.hpp"

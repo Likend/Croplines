@@ -13,7 +13,7 @@
 #include <span>
 #include <vector>
 
-#include <wx/gdicmn.h>
+#include <wx/wx.h>
 
 using std::size_t;
 using std::uint32_t;

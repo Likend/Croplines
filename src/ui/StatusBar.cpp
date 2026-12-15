@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <format>
 
-#include <wx/event.h>
 #include <wx/wx.h>
 
 #include "core/ImageScaleModel.hpp"

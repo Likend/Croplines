@@ -1,7 +1,7 @@
 #include "ui/ConfigPanel.hpp"
 
-#include <wx/wx.h>
 #include <wx/notebook.h>
+#include <wx/wx.h>
 
 #include "core/DocumentData.hpp"
 #include "ui/components/SliderWithSpin.hpp"
