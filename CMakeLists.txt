@@ -27,11 +27,10 @@ find_package(cereal REQUIRED)
 find_package(TBB REQUIRED)
 find_package(OpenGL REQUIRED)
 
-file(GLOB_RECURSE SRCS src/*.cpp)
 if(CMAKE_BUILD_TYPE AND (CMAKE_BUILD_TYPE STREQUAL "Debug"))
-    add_executable(Croplines MACOSX_BUNDLE ${SRCS})
+    add_executable(Croplines MACOSX_BUNDLE)
 else()
-    add_executable(Croplines WIN32 MACOSX_BUNDLE ${SRCS})
+    add_executable(Croplines WIN32 MACOSX_BUNDLE)
 endif()
 target_compile_options(Croplines PRIVATE -fsized-deallocation)
 target_include_directories(Croplines PRIVATE src)
@@ -41,6 +40,22 @@ target_link_libraries(Croplines PRIVATE
     TBB::tbb
     OpenGL::GL
     stdc++exp # experimental symbols for the C++23
+)
+target_sources(Croplines PRIVATE
+    src/utils/Compare.cpp
+    src/ui/ToolBar.cpp
+    src/ui/StatusBar.cpp
+    src/ui/MenuBar.cpp
+    src/ui/MainFrame.cpp
+    src/ui/ImageScaleController.cpp
+    src/ui/ConfigPanel.cpp
+    src/ui/components/SliderWithSpin.cpp
+    src/ui/Canvas.cpp
+    src/ui/App.cpp
+    src/core/Page.cpp
+    src/core/ImageScaleModel.cpp
+    src/core/Document.cpp
+    src/core/algorithm/Image.cpp
 )
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Resource.cmake")
 target_resource(Croplines
