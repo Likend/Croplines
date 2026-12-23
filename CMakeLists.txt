@@ -42,15 +42,15 @@ target_link_libraries(Croplines PRIVATE
     stdc++exp # experimental symbols for the C++23
 )
 target_sources(Croplines PRIVATE
+    src/core/CommandController.cpp
     src/core/Document.cpp
+    src/core/ImageScaleController.cpp
     src/core/ImageScaleModel.cpp
     src/core/Page.cpp
     src/core/algorithm/Image.cpp
     src/ui/App.cpp
     src/ui/Canvas.cpp
-    src/ui/CommandController.cpp
     src/ui/ConfigPanel.cpp
-    src/ui/ImageScaleController.cpp
     src/ui/MainFrame.cpp
     src/ui/MenuBar.cpp
     src/ui/StatusBar.cpp

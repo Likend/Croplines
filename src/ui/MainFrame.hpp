@@ -8,13 +8,13 @@
 #include <wx/aui/framemanager.h>
 #include <wx/wx.h>
 
+#include "core/CommandController.hpp"
 #include "core/Document.hpp"
+#include "core/ImageScaleController.hpp"
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
 #include "ui/Canvas.hpp"
-#include "ui/CommandController.hpp"
 #include "ui/ConfigPanel.hpp"
-#include "ui/ImageScaleController.hpp"
 #include "ui/MenuBar.hpp"
 #include "ui/ToolBar.hpp"
 
@@ -58,7 +58,7 @@ class MainFrame final : public wxFrame {
     }
 
     void SyncUIPageListPanel();
-    void SyncUIConfigPanel();
+    void SyncUIConfigPanel() { m_configPanel->SyncUI(); }
 
     void OnPrevPage(wxCommandEvent&) { SetCurrentPage(GetCurrentPage() - 1); }
     void OnNextPage(wxCommandEvent&) { SetCurrentPage(GetCurrentPage() + 1); }
@@ -77,8 +77,6 @@ class MainFrame final : public wxFrame {
     void OnExit(wxCommandEvent&) { Close(); }
     void OnAbout(wxCommandEvent&);
     void OnClickListBox(wxCommandEvent&);
-    void OnChnageCfgFilerPixSize(wxCommandEvent& event);
-    void OnChangeCfgBorder(wxCommandEvent& event);
 
     // Update ui
     void OnUpdateUndo(wxUpdateUIEvent&);

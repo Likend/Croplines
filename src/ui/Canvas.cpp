@@ -10,18 +10,17 @@
 #include <wx/glcanvas.h>
 #include <wx/wx.h>
 
-#include "ui/CommandController.hpp"
-
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
 #else
 #include <GL/gl.h>
 #endif
 
+#include "core/CommandController.hpp"
+#include "core/Commands.hpp"
+#include "core/ImageScaleController.hpp"
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
-#include "ui/Commands.hpp"
-#include "ui/ImageScaleController.hpp"
 #include "utils/Views.hpp"
 
 using namespace croplines;

@@ -1,54 +1,57 @@
 #include "ui/ConfigPanel.hpp"
 
+#include <wx/chartype.h>
+#include <wx/event.h>
 #include <wx/notebook.h>
 #include <wx/wx.h>
 
+#include "core/CommandController.hpp"
+#include "core/Commands.hpp"
 #include "core/DocumentData.hpp"
-#include "ui/components/SliderWithSpin.hpp"
 #include "ui/Defs.hpp"
 
 using namespace croplines;
 
-ConfigPanel::ConfigPanel(wxWindow* parent, wxWindowID id)
-    : wxNotebook(parent, id),
-      m_processPage(new ProcessConfigPage{this, wxID_ANY}),
-      m_outputPage(new OutputConfigPage{this, wxID_ANY}) {
+ConfigPanel::ConfigPanel(wxWindow* parent, wxWindowID id, DocumentConfig& config,
+                         CommandController& commandController)
+    : wxNotebook(parent, id), m_config(config), m_cmdController(commandController) {
+    m_processPage->SetSizerAndFit(new wxBoxSizer{wxVERTICAL});
+    m_processPage->GetSizer()->Add(m_sliderPixFilter, 0, wxEXPAND, 5);
+    m_outputPage->SetSizerAndFit(new wxBoxSizer{wxVERTICAL});
+    m_outputPage->GetSizer()->Add(m_sliderBorder, 0, wxEXPAND, 5);
+
     AddPage(m_processPage, wxT("处理"));
     AddPage(m_outputPage, wxT("输出"));
+
+    m_cmdController.Bind(wxEVT_COMMAND, [this](CommandEvent& event) {
+        if (static_cast<const ChangeConfigCommand*>(&event.GetCommand())) {
+            SyncUI();
+        }
+        event.Skip();
+    });
 }
 
-ProcessConfigPage::ProcessConfigPage(wxWindow* parent, wxWindowID id) : wxPanel(parent, id) {
-    m_sliderPixFilter =
-        new SliderWithSpin{this, sliderID_cfg_PIX_FILTER, wxT("忽略斑点直径"), 8, 0, 50};
-
-    auto* bSizer = new wxBoxSizer{wxVERTICAL};
-    bSizer->Add(m_sliderPixFilter, 0, wxEXPAND, 5);
-
-    SetSizer(bSizer);
-    Layout();
-    bSizer->Fit(this);
+void ConfigPanel::SyncUI() {
+    m_sliderBorder->SetValue(m_config.border);
+    m_sliderPixFilter->SetValue(m_config.filter_noise_size);
 }
 
-OutputConfigPage::OutputConfigPage(wxWindow* parent, wxWindowID id) : wxPanel(parent, id) {
-    m_sliderBorder = new SliderWithSpin{this, sliderID_cfg_BORDER, wxT("空白边距"), 10, 0, 100};
+void ConfigPanel::OnSliderEvent(wxCommandEvent& event) {
+    auto SubmitModify = [this, &event](int& target, const wxString& name) {
+        m_cmdController.Submit<ChangeConfigCommand>(true, target, event.GetInt(), name);
+    };
 
-    auto* bSizer = new wxBoxSizer{wxVERTICAL};
-    bSizer->Add(m_sliderBorder, 0, wxEXPAND, 5);
-
-    SetSizer(bSizer);
-    Layout();
-    bSizer->Fit(this);
+    switch (event.GetId()) {
+        case sliderID_cfg_BORDER:
+            SubmitModify(m_config.border, wxT("修改空白边距"));
+            return;
+        case sliderID_cfg_PIX_FILTER:
+            SubmitModify(m_config.filter_noise_size, wxT("修改忽略斑点直径"));
+            return;
+    }
 }
 
-void ConfigPanel::SyncUI(const DocumentConfig& config) {
-    m_processPage->SyncUI(config);
-    m_outputPage->SyncUI(config);
-}
-
-void ProcessConfigPage::SyncUI(const DocumentConfig& config) {
-    m_sliderPixFilter->SetValue(config.filter_noise_size);
-}
-
-void OutputConfigPage::SyncUI(const DocumentConfig& config) {
-    m_sliderBorder->SetValue(config.border);
-}
+// clang-format off
+wxBEGIN_EVENT_TABLE(ConfigPanel, wxNotebook)
+    EVT_SLIDER(wxID_ANY, ConfigPanel::OnSliderEvent)
+wxEND_EVENT_TABLE();

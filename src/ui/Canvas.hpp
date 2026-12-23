@@ -7,8 +7,6 @@
 #include <wx/glcanvas.h>
 #include <wx/wx.h>
 
-#include "ui/CommandController.hpp"
-
 // include wx before gl
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
@@ -16,10 +14,11 @@
 #include <GL/gl.h>
 #endif
 
+#include "core/CommandController.hpp"
 #include "core/Document.hpp"
+#include "core/ImageScaleController.hpp"
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
-#include "ui/ImageScaleController.hpp"
 
 namespace croplines {
 class Canvas : public wxGLCanvas {

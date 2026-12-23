@@ -1,7 +1,6 @@
 #pragma once
 
 #include <concepts>
-#include <type_traits>
 #include <utility>
 
 #include <wx/cmdproc.h>
@@ -35,7 +34,7 @@ class CommandWrapper final : public wxCommand {
 
    public:
     template <typename... Args>
-        requires std::is_constructible_v<Cmd, Args...>
+        requires std::constructible_from<Cmd, Args...>
     CommandWrapper(CommandController& controller, Args&&... args)
         : command(std::forward<Args>(args)...), controller(controller) {}
 
@@ -56,11 +55,11 @@ class CommandController : public wxEvtHandler {
     void Submit(CommandWrapper<Cmd>* command, bool storeIt = true) {
         GetProcessor()->Submit(command, storeIt);
         CommandEvent event{*command};
-        ProcessEvent(event);
+        // ProcessEvent(event);
     }
 
     template <Command Cmd, typename... Args>
-        requires std::is_constructible_v<Cmd, Args...>
+        requires std::constructible_from<Cmd, Args...>
     void Submit(bool storeIt, Args&&... args) {
         auto* command = new CommandWrapper<Cmd>{*this, std::forward<Args>(args)...};
         Submit(command, storeIt);
@@ -72,14 +71,16 @@ class CommandController : public wxEvtHandler {
 
 template <Command Cmd>
 bool CommandWrapper<Cmd>::Do() {
+    bool         ret = command.Do();
     CommandEvent event{command, false};
     controller.ProcessEvent(event);
-    return command.Do();
+    return ret;
 }
 template <Command Cmd>
 bool CommandWrapper<Cmd>::Undo() {
+    bool         ret = command.Undo();
     CommandEvent event{command, true};
     controller.ProcessEvent(event);
-    return command.Undo();
+    return ret;
 }
 }  // namespace croplines

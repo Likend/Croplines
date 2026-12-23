@@ -1,6 +1,8 @@
 #pragma once
 
+#include <wx/chartype.h>
 #include <wx/cmdproc.h>
+#include <wx/string.h>
 
 #include "core/Page.hpp"
 
@@ -24,5 +26,23 @@ struct InsertLineCommand final : public CroplineCommand {
     InsertLineCommand(Page& page, int line) : CroplineCommand(page, line, true, wxT("添加直线")) {}
     bool Do() override { return page.InsertLine(line); }
     bool Undo() override { return page.EraseLine(line); }
+};
+
+struct ChangeConfigCommand final : public wxCommand {
+    int& target;
+    int  originalVal;
+    int  newVal;
+
+    ChangeConfigCommand(int& target, int newVal, const wxString& name = wxEmptyString)
+        : wxCommand(true, name), target(target), originalVal(target), newVal(newVal) {}
+
+    bool Do() override {
+        target = newVal;
+        return true;
+    }
+    bool Undo() override {
+        target = originalVal;
+        return true;
+    }
 };
 }  // namespace croplines

@@ -2,8 +2,8 @@
 
 #include <wx/wx.h>
 
+#include "core/ImageScaleController.hpp"
 #include "core/ImageScaleModel.hpp"
-#include "ui/ImageScaleController.hpp"
 
 namespace croplines {
 class StatusBar : public wxStatusBar {

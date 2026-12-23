@@ -1,4 +1,4 @@
-#include "ui/ImageScaleController.hpp"
+#include "core/ImageScaleController.hpp"
 
 #include <wx/event.h>
 #include <wx/wx.h>

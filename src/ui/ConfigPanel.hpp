@@ -1,45 +1,36 @@
 #pragma once
 
 #include <wx/notebook.h>
+#include <wx/panel.h>
 #include <wx/wx.h>
 
+#include "core/CommandController.hpp"
 #include "core/DocumentData.hpp"
 #include "ui/components/SliderWithSpin.hpp"
+#include "ui/Defs.hpp"
 
 namespace croplines {
-
-class ProcessConfigPage;
-class OutputConfigPage;
-
 class ConfigPanel : public wxNotebook {
    public:
-    ConfigPanel(wxWindow* parent, wxWindowID id);
+    ConfigPanel(wxWindow* parent, wxWindowID id, DocumentConfig& config,
+                CommandController& commandController);
 
-    void SyncUI(const DocumentConfig& config);
-
-   private:
-    ProcessConfigPage* m_processPage;
-    OutputConfigPage*  m_outputPage;
-};
-
-class ProcessConfigPage : public wxPanel {
-   public:
-    ProcessConfigPage(wxWindow* parent, wxWindowID id);
-
-    void SyncUI(const DocumentConfig& config);
+    void SyncUI();
 
    private:
-    SliderWithSpin* m_sliderPixFilter;
+    DocumentConfig&    m_config;
+    CommandController& m_cmdController;
+
+    wxPanel* m_processPage = new wxPanel{this, wxID_ANY};
+    wxPanel* m_outputPage  = new wxPanel{this, wxID_ANY};
+
+    SliderWithSpin* m_sliderPixFilter =
+        new SliderWithSpin{m_processPage, sliderID_cfg_PIX_FILTER, wxT("忽略斑点直径"), 8, 0, 50};
+    SliderWithSpin* m_sliderBorder =
+        new SliderWithSpin{m_outputPage, sliderID_cfg_BORDER, wxT("空白边距"), 10, 0, 100};
+
+    void OnSliderEvent(wxCommandEvent&);
+
+    wxDECLARE_EVENT_TABLE();
 };
-
-class OutputConfigPage : public wxPanel {
-   public:
-    OutputConfigPage(wxWindow* parent, wxWindowID id);
-
-    void SyncUI(const DocumentConfig& config);
-
-   private:
-    SliderWithSpin* m_sliderBorder;
-};
-
 }  // namespace croplines

@@ -1,5 +1,6 @@
 #include "ui/components/SliderWithSpin.hpp"
 
+#include <wx/event.h>
 #include <wx/wx.h>
 
 using namespace croplines;
@@ -44,39 +45,37 @@ bool SliderWithSpin::Enable(bool enable) {
 }
 
 void SliderWithSpin::SetValue(int value) {
+    if (value == m_value) return;
     this->m_value = value;
     m_spin->SetValue(value);
     m_slider->SetValue(value);
 }
 
-void SliderWithSpin::CallEvent(int value) {
-    wxCommandEvent evt(wxEVT_COMMAND_SLIDER_UPDATED, GetId());
+void SliderWithSpin::CallEvent() {
+    wxCommandEvent evt(wxEVT_SLIDER, GetId());
     evt.SetEventObject(this);
-    evt.SetInt(value);
+    evt.SetInt(m_value);
     ProcessWindowEvent(evt);
 }
 
 void SliderWithSpin::OnSliderChanging(wxCommandEvent&) {
-    const int value = m_slider->GetValue();
-    if (m_spin->GetValue() != value) {
-        m_spin->SetValue(value);
-    }
-    this->m_value = value;
+    if (m_slider->GetValue() == m_value) return;
+    m_value = m_slider->GetValue();
+    if (m_spin->GetValue() != m_value) m_spin->SetValue(m_value);
+    CallEvent();
 }
 
 void SliderWithSpin::OnSpinChanged(wxSpinEvent&) {
-    const int value = m_spin->GetValue();
-    if (m_slider->GetValue() != value) {
-        m_slider->SetValue(value);
-    }
-    this->m_value = value;
-    CallEvent(value);
+    if (m_spin->GetValue() == m_value) return;
+    m_value = m_spin->GetValue();
+    if (m_slider->GetValue() != m_value) m_slider->SetValue(m_value);
+    CallEvent();
 }
 
-void SliderWithSpin::OnSliderChanged(wxScrollEvent& event) {
-    const int value = m_slider->GetValue();
-    CallEvent(value);
-    event.Skip();
+void SliderWithSpin::OnSliderChanged(wxScrollEvent&) {
+    if (m_slider->GetValue() == m_value) return;
+    m_value = m_slider->GetValue();
+    CallEvent();
 }
 
 IMPLEMENT_DYNAMIC_CLASS(SliderWithSpin, wxFrame);

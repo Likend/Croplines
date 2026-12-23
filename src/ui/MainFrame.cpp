@@ -16,11 +16,9 @@
 #include <wx/wx.h>
 
 #include "core/Document.hpp"
-#include "core/DocumentData.hpp"
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
 #include "ui/Canvas.hpp"
-#include "ui/components/SliderWithSpin.hpp"
 #include "ui/ConfigPanel.hpp"
 #include "ui/Defs.hpp"
 #include "ui/StatusBar.hpp"
@@ -74,7 +72,7 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
     m_canvasPanel->Layout();
     bSizer->Fit(m_canvasPanel);
 
-    m_configPanel = new ConfigPanel{this, wxID_ANY};
+    m_configPanel = new ConfigPanel{this, wxID_ANY, m_doc.GetConfig(), m_commandController};
     m_mgr.AddPane(m_configPanel, wxAuiPaneInfo()
                                      .Right()
                                      .Caption(wxT("设置"))
@@ -194,8 +192,6 @@ void MainFrame::SyncUIPageListPanel() {
     }
 }
 
-void MainFrame::SyncUIConfigPanel() { m_configPanel->SyncUI(m_doc.GetConfig()); }
-
 void MainFrame::OnLoad(wxCommandEvent&) {
     if (m_doc.IsLoaded() && m_doc.IsModified()) {
         if (!ShowCloseDialog(this, m_doc)) return;
@@ -298,58 +294,6 @@ void MainFrame::OnClickListBox(wxCommandEvent& event) {
     }
 }
 
-namespace {
-template <typename T>
-class ChangeConfigCommand : public wxCommand {
-   public:
-    ChangeConfigCommand(SliderWithSpin* slider, Document& doc, T& placeToMidify, T newValue)
-        : wxCommand(true, wxT("更改设置")),
-          m_doc(doc),
-          m_slider(slider),
-          m_placeToModify(placeToMidify),
-          m_newValue(newValue),
-          m_oldValue(placeToMidify) {}
-
-    bool Do() override {
-        if (m_slider && m_slider->GetValue() != m_newValue) m_slider->SetValue(m_newValue);
-        m_placeToModify = m_newValue;
-        m_doc.SetModified();
-        return true;
-    }
-
-    bool Undo() override {
-        if (m_slider && m_slider->GetValue() != m_oldValue) m_slider->SetValue(m_oldValue);
-        m_placeToModify = m_oldValue;
-        m_doc.SetModified();
-        return true;
-    }
-
-   private:
-    Document&       m_doc;
-    SliderWithSpin* m_slider;
-
-    T& m_placeToModify;
-    T  m_newValue;
-    T  m_oldValue;
-};
-}  // namespace
-
-void MainFrame::OnChnageCfgFilerPixSize(wxCommandEvent& event) {
-    wxWindow*       win    = FindWindowById(sliderID_cfg_PIX_FILTER);
-    SliderWithSpin* slider = wxDynamicCast(win, SliderWithSpin);
-    auto* command = new ChangeConfigCommand<int>{slider, m_doc, m_doc.GetConfig().filter_noise_size,
-                                                 event.GetInt()};
-    m_doc.GetProcessor()->Submit(command);
-}
-
-void MainFrame::OnChangeCfgBorder(wxCommandEvent& event) {
-    wxWindow*       win    = FindWindowById(sliderID_cfg_BORDER);
-    SliderWithSpin* slider = wxDynamicCast(win, SliderWithSpin);
-    auto*           command =
-        new ChangeConfigCommand<int>{slider, m_doc, m_doc.GetConfig().border, event.GetInt()};
-    m_doc.GetProcessor()->Submit(command);
-}
-
 void MainFrame::OnUpdateUndo(wxUpdateUIEvent&) {
     m_menuBar->Enable(wxID_UNDO, m_doc.GetProcessor()->CanUndo());
 }
@@ -381,8 +325,6 @@ wxBEGIN_EVENT_TABLE(MainFrame, wxFrame)
     EVT_MENU(wxID_ABOUT, MainFrame::OnAbout)
     EVT_CLOSE(MainFrame::OnExit)
     EVT_LISTBOX(panelID_PAGE_LIST, MainFrame::OnClickListBox)
-    EVT_SLIDER(sliderID_cfg_PIX_FILTER, MainFrame::OnChnageCfgFilerPixSize)
-    EVT_SLIDER(sliderID_cfg_BORDER, MainFrame::OnChangeCfgBorder)
 
     // Update ui
     EVT_UPDATE_UI(wxID_UNDO, MainFrame::OnUpdateUndo)
