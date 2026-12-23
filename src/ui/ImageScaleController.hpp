@@ -19,21 +19,19 @@ class ImageScaleUpdateEvent final : public wxCommandEvent {
 
 class ImageScaleController : public wxEvtHandler {
    public:
-    ImageScaleController(ImageScaleModel& model) : m_model(&model) {}
+    ImageScaleController(ImageScaleModel& model) : m_model(model) {}
 
-    const ImageScaleModel& GetModel() const { return *m_model; }
-    void                   SetModel(ImageScaleModel& model) { m_model = &model; }
+    const ImageScaleModel& GetModel() const { return m_model; }
 
     template <typename Fn>
         requires std::is_invocable_v<Fn, ImageScaleModel&>
     void UpdateModel(Fn fn) {
-        fn(*m_model);
-        SendEvent();
+        fn(m_model);
+        ImageScaleUpdateEvent event{};
+        ProcessEvent(event);
     }
 
    private:
-    ImageScaleModel* m_model;
-
-    void SendEvent();
+    ImageScaleModel& m_model;
 };
 }  // namespace croplines

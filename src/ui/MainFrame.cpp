@@ -68,7 +68,7 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
                                      .FloatingSize(wxDefaultSize)
                                      .CentrePane());
     auto* bSizer = new wxBoxSizer{wxVERTICAL};
-    m_canvas     = new Canvas{m_canvasPanel, wxID_ANY, m_scaleController};
+    m_canvas     = new Canvas{m_canvasPanel, wxID_ANY, m_scaleController, m_commandController};
     bSizer->Add(m_canvas, 1, wxEXPAND, 5);
     m_canvasPanel->SetSizer(bSizer);
     m_canvasPanel->Layout();

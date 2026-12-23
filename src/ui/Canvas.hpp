@@ -7,6 +7,8 @@
 #include <wx/glcanvas.h>
 #include <wx/wx.h>
 
+#include "ui/CommandController.hpp"
+
 // include wx before gl
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
@@ -22,21 +24,22 @@
 namespace croplines {
 class Canvas : public wxGLCanvas {
    public:
-    Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& controller);
+    Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& scaleController,
+           CommandController& commandController);
     ~Canvas() override;
     void       SetPage(ImagePage& page);
     ImagePage& GetPage() { return *m_page; }
 
     wxSize GetContentSize() const;
 
-    Document&           GetDocument() { return GetPage().GetRef().GetDocument(); }
-    wxCommandProcessor* GetProcessor() { return GetDocument().GetProcessor(); }
+    Document& GetDocument() { return GetPage().GetRef().GetDocument(); }
 
     void Clear();
     bool IsLoaded() const { return m_page != nullptr; }
 
    private:
     ImageScaleController& m_scaleController;
+    CommandController&    m_commandController;
 
     bool               m_isDeleting = false;
     std::optional<int> m_deletingLine;
@@ -83,9 +86,11 @@ class Canvas : public wxGLCanvas {
     void                       StopUpdateSelectArea();
     const std::vector<wxRect>& GetSelectAreas() { return m_selectAreas; }
 
+    void OnScaleUpdate(ImageScaleUpdateEvent&);
+    void OnSubmitCommand(CommandEvent&);
+
     void OnPaint(wxPaintEvent&) { Paint(); };
     void OnSize(wxSizeEvent&) { UpdateSize(); };
-    void OnScaleUpdate(ImageScaleUpdateEvent&);
 
     void OnMouseWheel(wxMouseEvent&);
     void OnMouseLeftDown(wxMouseEvent&);

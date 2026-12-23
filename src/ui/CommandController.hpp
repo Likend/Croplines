@@ -1,0 +1,85 @@
+#pragma once
+
+#include <concepts>
+#include <type_traits>
+#include <utility>
+
+#include <wx/cmdproc.h>
+
+#include "core/Document.hpp"
+
+namespace croplines {
+class CommandEvent;
+wxDECLARE_EVENT(wxEVT_COMMAND, CommandEvent);
+class CommandEvent final : public wxCommandEvent {
+   public:
+    CommandEvent(const wxCommand& command, bool isUndo = false)
+        : wxCommandEvent(wxEVT_COMMAND), command(&command), isUndo(isUndo) {}
+    wxEvent*         Clone() const override { return new CommandEvent(GetCommand()); }
+    const wxCommand& GetCommand() const { return *command; }
+
+   private:
+    const wxCommand* command;
+    bool             isUndo;
+};
+
+template <typename C>
+concept Command = std::derived_from<C, wxCommand>;
+
+class CommandController;
+
+template <Command Cmd>
+class CommandWrapper final : public wxCommand {
+    Cmd                command;
+    CommandController& controller;
+
+   public:
+    template <typename... Args>
+        requires std::is_constructible_v<Cmd, Args...>
+    CommandWrapper(CommandController& controller, Args&&... args)
+        : command(std::forward<Args>(args)...), controller(controller) {}
+
+    bool     Do() override;
+    bool     Undo() override;
+    bool     CanUndo() const override { return command.CanUndo(); }
+    wxString GetName() const override { return command.GetName(); }
+};
+
+class CommandController : public wxEvtHandler {
+   public:
+    CommandController(Document& document) : document(document) {}
+
+    Document&           GetDocument() { return document; }
+    wxCommandProcessor* GetProcessor() { return GetDocument().GetProcessor(); }
+
+    template <Command Cmd>
+    void Submit(CommandWrapper<Cmd>* command, bool storeIt = true) {
+        GetProcessor()->Submit(command, storeIt);
+        CommandEvent event{*command};
+        ProcessEvent(event);
+    }
+
+    template <Command Cmd, typename... Args>
+        requires std::is_constructible_v<Cmd, Args...>
+    void Submit(bool storeIt, Args&&... args) {
+        auto* command = new CommandWrapper<Cmd>{*this, std::forward<Args>(args)...};
+        Submit(command, storeIt);
+    }
+
+   private:
+    Document& document;
+};
+
+template <Command Cmd>
+bool CommandWrapper<Cmd>::Do() {
+    CommandEvent event{command, false};
+    controller.ProcessEvent(event);
+    return command.Do();
+}
+template <Command Cmd>
+bool CommandWrapper<Cmd>::Undo() {
+    CommandEvent event{command, true};
+    controller.ProcessEvent(event);
+    return command.Undo();
+}
+}  // namespace croplines

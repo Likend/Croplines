@@ -42,20 +42,21 @@ target_link_libraries(Croplines PRIVATE
     stdc++exp # experimental symbols for the C++23
 )
 target_sources(Croplines PRIVATE
-    src/utils/Compare.cpp
-    src/ui/ToolBar.cpp
-    src/ui/StatusBar.cpp
-    src/ui/MenuBar.cpp
-    src/ui/MainFrame.cpp
-    src/ui/ImageScaleController.cpp
-    src/ui/ConfigPanel.cpp
-    src/ui/components/SliderWithSpin.cpp
-    src/ui/Canvas.cpp
-    src/ui/App.cpp
-    src/core/Page.cpp
-    src/core/ImageScaleModel.cpp
     src/core/Document.cpp
+    src/core/ImageScaleModel.cpp
+    src/core/Page.cpp
     src/core/algorithm/Image.cpp
+    src/ui/App.cpp
+    src/ui/Canvas.cpp
+    src/ui/CommandController.cpp
+    src/ui/ConfigPanel.cpp
+    src/ui/ImageScaleController.cpp
+    src/ui/MainFrame.cpp
+    src/ui/MenuBar.cpp
+    src/ui/StatusBar.cpp
+    src/ui/ToolBar.cpp
+    src/ui/components/SliderWithSpin.cpp
+    src/utils/Compare.cpp
 )
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Resource.cmake")
 target_resource(Croplines

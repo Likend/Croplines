@@ -10,6 +10,8 @@
 #include <wx/glcanvas.h>
 #include <wx/wx.h>
 
+#include "ui/CommandController.hpp"
+
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
 #else
@@ -18,6 +20,7 @@
 
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
+#include "ui/Commands.hpp"
 #include "ui/ImageScaleController.hpp"
 #include "utils/Views.hpp"
 
@@ -30,10 +33,12 @@ enum {
 };
 }
 
-Canvas::Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& controller)
+Canvas::Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& scaleController,
+               CommandController& commandController)
     : wxGLCanvas(parent, id, nullptr, wxDefaultPosition, wxDefaultSize,
                  /*style=*/wxFULL_REPAINT_ON_RESIZE),
-      m_scaleController(controller),
+      m_scaleController(scaleController),
+      m_commandController(commandController),
       m_hScrollBar(
           new wxScrollBar(this, scrollbarID_H, wxDefaultPosition, wxDefaultSize, wxSB_HORIZONTAL)),
       m_vScrollBar(
@@ -42,8 +47,9 @@ Canvas::Canvas(wxWindow* parent, wxWindowID id, ImageScaleController& controller
     UpdateScrollbars();
     InitGL();
 
+    // Unbind these methods is not nesessary
     m_scaleController.Bind(wxEVT_IMAGE_SCALE_UPDATE, &Canvas::OnScaleUpdate, this);
-    // Unbind this method is not nesessary
+    m_commandController.Bind(wxEVT_COMMAND, &Canvas::OnSubmitCommand, this);
 }
 
 Canvas::~Canvas() {
@@ -332,6 +338,16 @@ void Canvas::OnScaleUpdate(ImageScaleUpdateEvent& event) {
     event.Skip();
 };
 
+void Canvas::OnSubmitCommand(CommandEvent& event) {
+    const wxCommand&       command = event.GetCommand();
+    const CroplineCommand* cmd;
+    if ((cmd = static_cast<const EraseLineCommand*>(&command)) ||
+        (cmd = static_cast<const InsertLineCommand*>(&command))) {
+        if (&cmd->page == &GetPage().GetRef()) UpdateSelectArea();
+    }
+    event.Skip();
+}
+
 void Canvas::OnMouseWheel(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
@@ -383,39 +399,18 @@ void Canvas::OnMouseRightDown(wxMouseEvent& event) {
     event.Skip();
 }
 
-namespace {
-struct EraseLineCommand final : public wxCommand {
-    Page& page;
-    int   line;
-    EraseLineCommand(Page& page, int line)
-        : wxCommand(true, wxT("删除直线")), page(page), line(line) {}
-    bool Do() override { return page.EraseLine(line); }
-    bool Undo() override { return page.InsertLine(line); }
-};
-
-struct InsertLineCommand final : public wxCommand {
-    Page& page;
-    int   line;
-    InsertLineCommand(Page& page, int line)
-        : wxCommand(true, wxT("添加直线")), page(page), line(line) {}
-    bool Do() override { return page.InsertLine(line); }
-    bool Undo() override { return page.EraseLine(line); }
-};
-}  // namespace
-
 void Canvas::OnMouseRightUp(wxMouseEvent& event) {
     if (!IsLoaded()) return;
 
     wxPoint mousePosition = event.GetPosition();
     if (!GetScaleModel().IsInsideImage(mousePosition)) return;
 
-    int y = mousePosition.y;
-    y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
-
     if (m_deletingLine.has_value()) {
-        GetProcessor()->Submit(new EraseLineCommand{GetPage().GetRef(), *m_deletingLine});
+        m_commandController.Submit<EraseLineCommand>(true, GetPage().GetRef(), *m_deletingLine);
     } else {
-        GetProcessor()->Submit(new InsertLineCommand{GetPage().GetRef(), y});
+        int y = mousePosition.y;
+        y     = static_cast<int>(std::lround(GetScaleModel().ReverseTransformY(y)));
+        m_commandController.Submit<InsertLineCommand>(true, GetPage().GetRef(), y);
     }
     UpdateSelectArea();
     Paint();

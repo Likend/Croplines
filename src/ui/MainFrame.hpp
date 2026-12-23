@@ -12,6 +12,7 @@
 #include "core/ImageScaleModel.hpp"
 #include "core/Page.hpp"
 #include "ui/Canvas.hpp"
+#include "ui/CommandController.hpp"
 #include "ui/ConfigPanel.hpp"
 #include "ui/ImageScaleController.hpp"
 #include "ui/MenuBar.hpp"
@@ -39,6 +40,7 @@ class MainFrame final : public wxFrame {
     std::optional<ImagePage> m_currentPage;
     ImageScaleModel          m_scaleModel;
     ImageScaleController     m_scaleController{m_scaleModel};
+    CommandController        m_commandController{m_doc};
 
     bool Load(const std::filesystem::path& path);
     bool Save();
