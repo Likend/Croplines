@@ -3,10 +3,12 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "utils/Iterator.hpp"
+#include "utils/Views.hpp"
 
 namespace croplines {
 
@@ -15,28 +17,30 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
    private:
     using base_type = std::vector<std::unique_ptr<T>>;
 
+    template <bool Const>
+    using base_iterator =
+        std::conditional_t<Const, typename base_type::const_iterator, typename base_type::iterator>;
+
+    template <bool Const>
+    class iterator_impl : public iterator_transform<iterator_impl<Const>, base_iterator<Const>,
+                                                    may_be_const_t<Const, T>&> {
+        using base_type = iterator_transform<iterator_impl<Const>, base_iterator<Const>,
+                                             may_be_const_t<Const, T>&>;
+
+       public:
+        using base_type::base_type;
+
+        static may_be_const_t<Const, T>& do_transform(
+            may_be_const_t<Const, std::unique_ptr<T>>& ptr) {
+            return *ptr;
+        }
+    };
+
    public:
     using value_type = T;
 
-    class iterator : public iterator_transform<iterator, typename base_type::iterator, T&> {
-        using base_type = iterator_transform<iterator, typename base_type::iterator, T&>;
-
-       public:
-        using base_type::base_type;
-
-        static T& do_transform(std::unique_ptr<T>& ptr) { return *ptr; }
-    };
-
-    class const_iterator
-        : public iterator_transform<const_iterator, typename base_type::const_iterator, const T&> {
-        using base_type =
-            iterator_transform<const_iterator, typename base_type::const_iterator, const T&>;
-
-       public:
-        using base_type::base_type;
-
-        static const T& do_transform(const std::unique_ptr<T>& ptr) { return *ptr; }
-    };
+    using iterator       = iterator_impl<false>;
+    using const_iterator = iterator_impl<true>;
 
     iterator       begin() { return {base_type::begin()}; }
     const_iterator begin() const { return {base_type::begin()}; }
