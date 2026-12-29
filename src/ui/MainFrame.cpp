@@ -36,67 +36,42 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
 
     m_mgr.SetManagedWindow(this);
 
-    m_toolBar = new ToolBar{this, wxID_ANY};
     m_mgr.AddPane(m_toolBar, wxAuiPaneInfo()
                                  .Top()
-                                 .CaptionVisible(false)
-                                 .CloseButton(false)
-                                 .PaneBorder(false)
-                                 .Movable(false)
-                                 .Dock()
                                  .Resizable()
                                  .FloatingSize(wxSize(-1, -1))
                                  .DockFixed(true)
-                                 .LeftDockable(false)
-                                 .RightDockable(false)
-                                 .Floatable(false)
                                  .Layer(10)
                                  .ToolbarPane());
 
-    m_statusBar = new StatusBar(this, wxID_ANY, m_scaleController);
-    SetStatusBar(m_statusBar);
+    SetStatusBar(new StatusBar(this, wxID_ANY, m_scaleController));
     SetStatusText("Ready");
 
-    auto* m_canvasPanel = new wxPanel{this, wxID_ANY};
     m_mgr.AddPane(m_canvasPanel, wxAuiPaneInfo()
                                      .Left()
-                                     .CaptionVisible(false)
                                      .PinButton(true)
-                                     .Dock()
                                      .Resizable()
                                      .FloatingSize(wxDefaultSize)
                                      .CentrePane());
-    auto* bSizer = new wxBoxSizer{wxVERTICAL};
-    m_canvas     = new Canvas{m_canvasPanel, wxID_ANY, m_scaleController, m_commandController};
-    bSizer->Add(m_canvas, 1, wxEXPAND, 5);
-    m_canvasPanel->SetSizer(bSizer);
+    m_canvasPanel->SetSizerAndFit(new wxBoxSizer{wxVERTICAL});
+    m_canvasPanel->GetSizer()->Add(m_canvas, 1, wxEXPAND, 5);
     m_canvasPanel->Layout();
-    bSizer->Fit(m_canvasPanel);
 
-    m_configPanel = new ConfigPanel{this, wxID_ANY, m_doc.GetConfig(), m_commandController};
     m_mgr.AddPane(m_configPanel, wxAuiPaneInfo()
                                      .Right()
                                      .Caption(wxT("设置"))
                                      .PinButton(true)
-                                     .Dock()
                                      .Resizable()
                                      .FloatingSize(wxDefaultSize)
-                                     .BottomDockable(false)
-                                     .TopDockable(false)
                                      .BestSize(FromDIP(wxSize(350, 500)))
                                      .MinSize(FromDIP(wxSize(350, -1))));
 
-    m_pageListPanel = new wxListBox{this, panelID_PAGE_LIST, wxDefaultPosition, wxDefaultSize,
-                                    0,    nullptr,           wxLB_NEEDED_SB};
     m_mgr.AddPane(m_pageListPanel, wxAuiPaneInfo()
                                        .Left()
                                        .Caption(wxT("页面列表"))
                                        .PinButton(true)
-                                       .Dock()
                                        .Resizable()
                                        .FloatingSize(wxDefaultSize)
-                                       .BottomDockable(false)
-                                       .TopDockable(false)
                                        .BestSize(FromDIP(wxSize(200, 500)))
                                        .MinSize(FromDIP(wxSize(130, -1))));
 

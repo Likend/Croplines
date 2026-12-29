@@ -15,6 +15,7 @@
 #include "core/Page.hpp"
 #include "ui/Canvas.hpp"
 #include "ui/ConfigPanel.hpp"
+#include "ui/Defs.hpp"
 #include "ui/MenuBar.hpp"
 #include "ui/ToolBar.hpp"
 
@@ -28,19 +29,21 @@ class MainFrame final : public wxFrame {
    private:
     wxAuiManager m_mgr;
 
-    MenuBar*     m_menuBar = new MenuBar{};
-    ToolBar*     m_toolBar;
-    wxStatusBar* m_statusBar;
-    Canvas*      m_canvas;
-    wxListBox*   m_pageListPanel;
-    ConfigPanel* m_configPanel;
-
     std::size_t              m_currentPageIdx = std::numeric_limits<std::size_t>::max();
     Document                 m_doc;
     std::optional<ImagePage> m_currentPage;
     ImageScaleModel          m_scaleModel;
     ImageScaleController     m_scaleController{m_scaleModel};
     CommandController        m_commandController{m_doc};
+
+    MenuBar* m_menuBar     = new MenuBar{};
+    ToolBar* m_toolBar     = new ToolBar{this, wxID_ANY};
+    wxPanel* m_canvasPanel = new wxPanel{this, wxID_ANY};
+    Canvas*  m_canvas = new Canvas{m_canvasPanel, wxID_ANY, m_scaleController, m_commandController};
+    wxListBox* m_pageListPanel = new wxListBox{
+        this, panelID_PAGE_LIST, wxDefaultPosition, wxDefaultSize, 0, nullptr, wxLB_NEEDED_SB};
+    ConfigPanel* m_configPanel =
+        new ConfigPanel{this, wxID_ANY, m_doc.GetConfig(), m_commandController};
 
     bool Load(const std::filesystem::path& path);
     bool Save();
