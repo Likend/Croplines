@@ -13,6 +13,7 @@
 
 #include <cereal/archives/json.hpp>
 #include <cereal/cereal.hpp>
+#include <cereal_optional/optional_json.hpp>
 
 #include "core/DocumentData.hpp"
 #include "core/Page.hpp"

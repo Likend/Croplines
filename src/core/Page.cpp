@@ -11,6 +11,7 @@
 #include <ranges>
 #include <set>
 #include <stop_token>
+#include <utility>
 #include <vector>
 
 #include <wx/wx.h>
@@ -99,19 +100,23 @@ bool ImagePage::SaveCrops(const std::vector<wxRect>& selectAreas) {
 }
 
 static std::optional<wxRect> CalculateSelectArea(std::stop_token stopToken, const wxImage& image,
-                                                 int base_line, int filter_noise_size) {
+                                                 int base_line, int filter_noise_size,
+                                                 int filter_noise_area) {
     auto gray_data   = ConvertToGrayscale(image.GetData(), image.GetWidth(), image.GetHeight());
     auto binary_data = ThresholdOstu(gray_data.get(), image.GetWidth(), image.GetHeight());
 
     auto fill_areas =  //
         FloodFillArea(binary_data.get(), image.GetWidth(), image.GetHeight()) |
         // 忽略小块的黑像素
-        std::views::filter([filter_noise_size](croplines::FillArea area) {
+        std::views::filter([filter_noise_area](const FillArea& area) {
+            return std::cmp_greater(area.area, filter_noise_area);
+        }) |
+        std::views::filter([filter_noise_size](const FillArea& area) {
             return area.range.GetHeight() > filter_noise_size &&
                    area.range.GetWidth() > filter_noise_size;
         }) |
         // 边缘触碰：如果靠边则忽略
-        std::views::filter([&image](auto area) {
+        std::views::filter([&image](const FillArea& area) {
             const auto& r = area.range;
             return r.GetLeft() > 0 && r.GetRight() < image.GetWidth() - 1 &&  //
                    r.GetTop() > 0 && r.GetBottom() < image.GetHeight() - 1;
@@ -145,7 +150,8 @@ std::vector<wxRect> ImagePage::CalculateSelectAreas(std::stop_token stopToken) c
             wxRect{wxPoint{0, line1}, wxSize{m_image.GetWidth(), line2 - line1}});
         if (stopToken.stop_requested()) return {};
         auto area =
-            CalculateSelectArea(stopToken, subImage, line1, GetRef().GetConfig().filter_noise_size);
+            CalculateSelectArea(stopToken, subImage, line1, GetRef().GetConfig().filter_noise_size,
+                                GetRef().GetConfig().filter_noise_area);
         if (area) selectAreas.push_back(*area);
     }
     return selectAreas;

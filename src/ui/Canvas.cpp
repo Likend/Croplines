@@ -346,7 +346,8 @@ void Canvas::OnSubmitCommand(CommandEvent& event) {
         (cmd = dynamic_cast<const InsertLineCommand*>(&command))) {
         if (&cmd->page == &GetPage().GetRef()) UpdateSelectArea();
     } else if (const auto* cmd = dynamic_cast<const ChangeConfigCommand*>(&command)) {
-        if (cmd->sourceID == sliderID_cfg_PIX_FILTER) UpdateSelectArea();
+        if (cmd->sourceID == cfgID_PIX_FILTER_SIZE || cmd->sourceID == cfgID_PIX_FILTER_AREA)
+            UpdateSelectArea();
     }
     event.Skip();
 }

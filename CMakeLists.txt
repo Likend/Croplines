@@ -33,7 +33,7 @@ else()
     add_executable(Croplines WIN32 MACOSX_BUNDLE)
 endif()
 target_compile_options(Croplines PRIVATE -fsized-deallocation)
-target_include_directories(Croplines PRIVATE src)
+target_include_directories(Croplines PRIVATE src include)
 target_link_libraries(Croplines PRIVATE
     wxWidgets::wxWidgets
     cereal::cereal

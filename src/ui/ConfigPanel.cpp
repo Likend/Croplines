@@ -16,7 +16,8 @@ ConfigPanel::ConfigPanel(wxWindow* parent, wxWindowID id, DocumentConfig& config
                          CommandController& commandController)
     : wxNotebook(parent, id), m_config(config), m_cmdController(commandController) {
     m_processPage->SetSizerAndFit(new wxBoxSizer{wxVERTICAL});
-    m_processPage->GetSizer()->Add(m_sliderPixFilter, 0, wxEXPAND, 5);
+    m_processPage->GetSizer()->Add(m_sliderPixFilterSize, 0, wxEXPAND, 5);
+    m_processPage->GetSizer()->Add(m_sliderPixFilterArea, 0, wxEXPAND, 5);
     m_outputPage->SetSizerAndFit(new wxBoxSizer{wxVERTICAL});
     m_outputPage->GetSizer()->Add(m_sliderBorder, 0, wxEXPAND, 5);
 
@@ -33,7 +34,8 @@ ConfigPanel::ConfigPanel(wxWindow* parent, wxWindowID id, DocumentConfig& config
 
 void ConfigPanel::SyncUI() {
     m_sliderBorder->SetValue(m_config.border);
-    m_sliderPixFilter->SetValue(m_config.filter_noise_size);
+    m_sliderPixFilterSize->SetValue(m_config.filter_noise_size);
+    m_sliderPixFilterArea->SetValue(m_config.filter_noise_area);
 }
 
 void ConfigPanel::OnSliderEvent(wxCommandEvent& event) {
@@ -43,11 +45,14 @@ void ConfigPanel::OnSliderEvent(wxCommandEvent& event) {
     };
 
     switch (event.GetId()) {
-        case sliderID_cfg_BORDER:
+        case cfgID_BORDER:
             SubmitModify(m_config.border, wxT("修改空白边距"));
             return;
-        case sliderID_cfg_PIX_FILTER:
+        case cfgID_PIX_FILTER_SIZE:
             SubmitModify(m_config.filter_noise_size, wxT("修改忽略斑点直径"));
+            return;
+        case cfgID_PIX_FILTER_AREA:
+            SubmitModify(m_config.filter_noise_area, wxT("修改忽略斑点面积"));
             return;
     }
 }

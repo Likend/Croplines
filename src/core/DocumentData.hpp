@@ -7,9 +7,9 @@
 #include <vector>
 
 #include <cereal/cereal.hpp>
-#include <cereal/details/helpers.hpp>
 #include <cereal/types/set.hpp>
 #include <cereal/types/vector.hpp>
+#include <cereal_optional/optional_nvp.hpp>
 
 namespace croplines {
 struct DocumentConfig {
@@ -18,12 +18,14 @@ struct DocumentConfig {
     std::filesystem::path output_dir        = DEFAULT_OUTPUT_DIR;
     int                   border            = 10;
     int                   filter_noise_size = 8;
+    int                   filter_noise_area = 50;
 
     template <class Archive>
     void serialize(Archive& archive) {
-        archive(CEREAL_NVP(border));
-        archive(CEREAL_NVP(filter_noise_size));
-        archive(CEREAL_NVP(output_dir));
+        archive(CEREAL_OPTIONAL_NVP(border, 10));
+        archive(CEREAL_OPTIONAL_NVP(filter_noise_size, 8));
+        archive(CEREAL_OPTIONAL_NVP(filter_noise_area, 50));
+        archive(CEREAL_OPTIONAL_NVP(output_dir, DEFAULT_OUTPUT_DIR));
     }
 };
 
@@ -37,7 +39,7 @@ struct PageData {
     template <class Archive>
     void serialize(Archive& archive) {
         archive(CEREAL_NVP(path));
-        archive(CEREAL_NVP(crop_lines));
+        archive(CEREAL_OPTIONAL_NVP(crop_lines, std::set<int>{}));
     }
 };
 

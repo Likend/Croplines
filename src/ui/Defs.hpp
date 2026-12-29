@@ -7,7 +7,8 @@ enum : int {
 
     panelID_PAGE_LIST,
 
-    sliderID_cfg_PIX_FILTER,
-    sliderID_cfg_BORDER
+    cfgID_PIX_FILTER_SIZE,
+    cfgID_PIX_FILTER_AREA,
+    cfgID_BORDER
 };
 }
