@@ -29,12 +29,18 @@ struct InsertLineCommand final : public CroplineCommand {
 };
 
 struct ChangeConfigCommand final : public wxCommand {
-    int& target;
-    int  originalVal;
-    int  newVal;
+    wxWindowID sourceID;
+    int&       target;
+    int        originalVal;
+    int        newVal;
 
-    ChangeConfigCommand(int& target, int newVal, const wxString& name = wxEmptyString)
-        : wxCommand(true, name), target(target), originalVal(target), newVal(newVal) {}
+    ChangeConfigCommand(wxWindowID sourceID, int& target, int newVal,
+                        const wxString& name = wxEmptyString)
+        : wxCommand(true, name),
+          sourceID(sourceID),
+          target(target),
+          originalVal(target),
+          newVal(newVal) {}
 
     bool Do() override {
         target = newVal;

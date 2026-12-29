@@ -10,6 +10,8 @@
 #include <wx/glcanvas.h>
 #include <wx/wx.h>
 
+#include "ui/Defs.hpp"
+
 #ifdef __APPLE__
 #include <OpenGL/gl.h>
 #else
@@ -340,9 +342,11 @@ void Canvas::OnScaleUpdate(ImageScaleUpdateEvent& event) {
 void Canvas::OnSubmitCommand(CommandEvent& event) {
     const wxCommand&       command = event.GetCommand();
     const CroplineCommand* cmd;
-    if ((cmd = static_cast<const EraseLineCommand*>(&command)) ||
-        (cmd = static_cast<const InsertLineCommand*>(&command))) {
+    if ((cmd = dynamic_cast<const EraseLineCommand*>(&command)) ||
+        (cmd = dynamic_cast<const InsertLineCommand*>(&command))) {
         if (&cmd->page == &GetPage().GetRef()) UpdateSelectArea();
+    } else if (const auto* cmd = dynamic_cast<const ChangeConfigCommand*>(&command)) {
+        if (cmd->sourceID == sliderID_cfg_PIX_FILTER) UpdateSelectArea();
     }
     event.Skip();
 }

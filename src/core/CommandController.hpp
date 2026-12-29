@@ -27,6 +27,8 @@ concept Command = std::derived_from<C, wxCommand>;
 
 class CommandController;
 
+/// A Wrapper for wxCommand.
+/// Every time `Do` or `Undo` method is called, it will post a `CommandEvent` to `CommandController`
 template <Command Cmd>
 class CommandWrapper final : public wxCommand {
     Cmd                command;
@@ -55,7 +57,6 @@ class CommandController : public wxEvtHandler {
     void Submit(CommandWrapper<Cmd>* command, bool storeIt = true) {
         GetProcessor()->Submit(command, storeIt);
         CommandEvent event{*command};
-        // ProcessEvent(event);
     }
 
     template <Command Cmd, typename... Args>

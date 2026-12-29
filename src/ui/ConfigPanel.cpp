@@ -24,7 +24,7 @@ ConfigPanel::ConfigPanel(wxWindow* parent, wxWindowID id, DocumentConfig& config
     AddPage(m_outputPage, wxT("输出"));
 
     m_cmdController.Bind(wxEVT_COMMAND, [this](CommandEvent& event) {
-        if (static_cast<const ChangeConfigCommand*>(&event.GetCommand())) {
+        if (dynamic_cast<const ChangeConfigCommand*>(&event.GetCommand())) {
             SyncUI();
         }
         event.Skip();
@@ -38,7 +38,8 @@ void ConfigPanel::SyncUI() {
 
 void ConfigPanel::OnSliderEvent(wxCommandEvent& event) {
     auto SubmitModify = [this, &event](int& target, const wxString& name) {
-        m_cmdController.Submit<ChangeConfigCommand>(true, target, event.GetInt(), name);
+        m_cmdController.Submit<ChangeConfigCommand>(true, event.GetId(), target, event.GetInt(),
+                                                    name);
     };
 
     switch (event.GetId()) {
