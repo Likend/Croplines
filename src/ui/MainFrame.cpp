@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include <cereal/cereal.hpp>
 #include <wx/aboutdlg.h>
 #include <wx/aui/framemanager.h>
 #include <wx/wx.h>
@@ -112,7 +113,14 @@ bool MainFrame::Load(const std::filesystem::path& path) {
         if (!Close()) return false;
     }
 
-    m_doc.Load(path);
+    try {
+        m_doc.Load(path);
+    } catch (cereal::Exception& exc) {
+        wxMessageDialog dialog(this, wxT("解析项目文件失败"), wxASCII_STR(wxMessageBoxCaptionStr),
+                               wxICON_ERROR | wxOK_DEFAULT);
+        dialog.ShowModal();
+        return false;
+    }
     m_toolBar->Enable();
     m_configPanel->Enable();
     m_menuBar->Enable();
