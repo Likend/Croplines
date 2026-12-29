@@ -47,15 +47,12 @@ MainFrame::MainFrame(wxWindow* parent, wxWindowID id, const wxString& title, con
     SetStatusBar(new StatusBar(this, wxID_ANY, m_scaleController));
     SetStatusText("Ready");
 
-    m_mgr.AddPane(m_canvasPanel, wxAuiPaneInfo()
+    m_mgr.AddPane(m_canvas, wxAuiPaneInfo()
                                      .Left()
                                      .PinButton(true)
                                      .Resizable()
                                      .FloatingSize(wxDefaultSize)
                                      .CentrePane());
-    m_canvasPanel->SetSizerAndFit(new wxBoxSizer{wxVERTICAL});
-    m_canvasPanel->GetSizer()->Add(m_canvas, 1, wxEXPAND, 5);
-    m_canvasPanel->Layout();
 
     m_mgr.AddPane(m_configPanel, wxAuiPaneInfo()
                                      .Right()

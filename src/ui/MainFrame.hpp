@@ -36,10 +36,9 @@ class MainFrame final : public wxFrame {
     ImageScaleController     m_scaleController{m_scaleModel};
     CommandController        m_commandController{m_doc};
 
-    MenuBar* m_menuBar     = new MenuBar{};
-    ToolBar* m_toolBar     = new ToolBar{this, wxID_ANY};
-    wxPanel* m_canvasPanel = new wxPanel{this, wxID_ANY};
-    Canvas*  m_canvas = new Canvas{m_canvasPanel, wxID_ANY, m_scaleController, m_commandController};
+    MenuBar*   m_menuBar       = new MenuBar{};
+    ToolBar*   m_toolBar       = new ToolBar{this, wxID_ANY};
+    Canvas*    m_canvas        = new Canvas{this, wxID_ANY, m_scaleController, m_commandController};
     wxListBox* m_pageListPanel = new wxListBox{
         this, panelID_PAGE_LIST, wxDefaultPosition, wxDefaultSize, 0, nullptr, wxLB_NEEDED_SB};
     ConfigPanel* m_configPanel =
