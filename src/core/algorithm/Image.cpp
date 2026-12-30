@@ -22,7 +22,7 @@ using std::uint8_t;
 // replace `cv::threshold(img_dst, img_dst, 0, 255, cv::THRESH_BINARY_INV | cv::THRESH_OTSU);`
 std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int width,
                                                     int height) {
-    size_t total_pixels = static_cast<size_t>(width) * height;
+    size_t total_pixels = static_cast<size_t>(width) * static_cast<size_t>(height);
 
     // 计算直方图
     std::array<size_t, 256> histogram{};
@@ -51,16 +51,19 @@ std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int
 
         sumB += t * histogram[t];
         size_t sumF = (sum - sumB);
+        // sumB = sum_{0 <= i <= t} (i * histogram[i])
+        // sumF = sum_{t < i < 256} (i * histogram[i])
+        // wB = sum_{0 <= i <= t} (histogram[i])
+        // wF = sum_{t < i < 256} (histogram[i])
 
         double mB = static_cast<double>(sumB) / static_cast<double>(wB);  // 背景平均灰度
         double mF = static_cast<double>(sumF) / static_cast<double>(wF);  // 前景平均灰度
 
         // 计算类间方差
-        double varBetween =
-            static_cast<double>(wB) * static_cast<double>(wF) * (mB - mF) * (mB - mF);
+        double var = static_cast<double>(wB) * static_cast<double>(wF) * (mB - mF) * (mB - mF);
 
-        if (varBetween > varMax) {
-            varMax        = varBetween;
+        if (var > varMax) {
+            varMax        = var;
             otsuThreshold = t;
         }
     }
@@ -69,7 +72,7 @@ std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int
     auto binary_img = std::make_unique<uint8_t[]>(total_pixels);
     // for (size_t i = 0; i < total_pixels; i++)
     //     binary_img[i] = (gray_data[i] <= otsuThreshold) ? 0 : 255;
-    std::transform(std::execution::par_unseq,          // use ranges version in C++ 26
+    std::transform(std::execution::par_unseq,          // to use ranges version in C++ 26
                    gray_img, gray_img + total_pixels,  // Input range
                    binary_img.get(),                   // Output range
                    [otsuThreshold](uint8_t pixel) { return (pixel <= otsuThreshold) ? 0 : 255; });
@@ -78,7 +81,7 @@ std::unique_ptr<uint8_t[]> croplines::ThresholdOstu(const uint8_t* gray_img, int
 
 std::unique_ptr<uint8_t[]> croplines::ConvertToGrayscale(const uint8_t* img, int width,
                                                          int height) {
-    size_t total_pixels = static_cast<size_t>(width) * height;
+    size_t total_pixels = static_cast<size_t>(width) * static_cast<size_t>(height);
 
     auto pixels = std::span(img, total_pixels * 3) | std::views::chunk(3);
 
@@ -104,9 +107,9 @@ std::unique_ptr<uint8_t[]> croplines::ConvertToGrayscale(const uint8_t* img, int
     return gray_img;
 }
 
-std::generator<croplines::FillArea> croplines::FloodFillArea(const uint8_t* binary_img, int width,
-                                                             int height) {
-    size_t            total_pixel = static_cast<size_t>(width) * height;
+auto croplines::FloodFillArea(const uint8_t* binary_img, int width, int height)
+    -> std::generator<FillArea> {
+    size_t            total_pixel = static_cast<size_t>(width) * static_cast<size_t>(height);
     std::vector<bool> visited(total_pixel, false);
 
     constexpr uint8_t target_pixel = 0;

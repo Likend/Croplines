@@ -15,8 +15,7 @@ concept transformed_iterator =
         { t.base() } -> std::same_as<typename T::base_iterator&>;
     };
 
-template <typename Derived, typename BaseIter, typename TransformToT>
-    requires std::input_iterator<BaseIter>
+template <typename Derived, std::input_iterator BaseIter, typename TransformToT>
 class iterator_transform {
    protected:
     BaseIter current_it;

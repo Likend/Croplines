@@ -1,6 +1,6 @@
 #pragma once
 
-#include <wx/wx.h>  // IWYU pragma: keep
+#include <wx/wx.h>
 
 namespace croplines {
 class MenuBar : public wxMenuBar {

@@ -12,8 +12,8 @@ std::unique_ptr<std::uint8_t[]> ConvertToGrayscale(const std::uint8_t* img, int 
 std::unique_ptr<std::uint8_t[]> ThresholdOstu(const std::uint8_t* gray_img, int width, int height);
 
 struct FillArea {
-    size_t area{};
-    wxRect range;
+    std::size_t area{};
+    wxRect      range;
 };
 
 std::generator<FillArea> FloodFillArea(const std::uint8_t* binary_img, int width, int height);

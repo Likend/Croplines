@@ -87,9 +87,10 @@ double ImageScaleModel::GetScaleSuitesPage() const {
 
 bool ImageScaleModel::IsInsideImage(wxRealPoint worldPoint) const {
     wxRealPoint imagePoint = ReverseTransform(worldPoint);
-    return 0 <= imagePoint.x && imagePoint.x <= GetImageWidth() && 0 <= imagePoint.y &&
-           imagePoint.y <= GetImageHeight();
+    return 0 <= imagePoint.x && imagePoint.x <= GetImageWidth() &&  // linebreak
+           0 <= imagePoint.y && imagePoint.y <= GetImageHeight();
 }
-wxRealPoint croplines::ImageScaleModel::Transform(wxRealPoint point) const {
+
+wxRealPoint ImageScaleModel::Transform(wxRealPoint point) const {
     return GetScale() * point + wxRealPoint(GetOffset());
 }

@@ -14,8 +14,9 @@ class CommandEvent final : public wxCommandEvent {
    public:
     CommandEvent(const wxCommand& command, bool isUndo = false)
         : wxCommandEvent(wxEVT_COMMAND), command(&command), isUndo(isUndo) {}
-    wxEvent*         Clone() const override { return new CommandEvent(GetCommand()); }
+    CommandEvent*    Clone() const override { return new CommandEvent(GetCommand()); }
     const wxCommand& GetCommand() const { return *command; }
+    bool             IsUndo() const { return isUndo; }
 
    private:
     const wxCommand* command;

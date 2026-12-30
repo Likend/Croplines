@@ -15,19 +15,21 @@ class ImageScaleModel {
     ImageScaleModel(wxSize imageSize, wxSize windowSize, double scale);
     ImageScaleModel(wxSize imageSize, wxSize windowSize);
 
-    wxSize  GetImageSize() const { return m_imageSize; }
-    int     GetImageWidth() const { return GetImageSize().GetWidth(); }
-    int     GetImageHeight() const { return GetImageSize().GetHeight(); }
-    wxSize  GetWindowSize() const { return m_windowSize; }
-    int     GetWindowWidth() const { return GetWindowSize().GetWidth(); }
+    // clang-format off
+    wxSize  GetImageSize()    const { return m_imageSize; }
+    int     GetImageWidth()   const { return GetImageSize().GetWidth(); }
+    int     GetImageHeight()  const { return GetImageSize().GetHeight(); }
+    wxSize  GetWindowSize()   const { return m_windowSize; }
+    int     GetWindowWidth()  const { return GetWindowSize().GetWidth(); }
     int     GetWindowHeight() const { return GetWindowSize().GetHeight(); }
-    wxSize  GetScaledSize() const { return m_scaledSize; }
-    int     GetScaledWidth() const { return GetScaledSize().GetWidth(); }
+    wxSize  GetScaledSize()   const { return m_scaledSize; }
+    int     GetScaledWidth()  const { return GetScaledSize().GetWidth(); }
     int     GetScaledHeight() const { return GetScaledSize().GetHeight(); }
-    double  GetScale() const { return m_scale; }
-    wxPoint GetOffset() const { return m_offset; }
-    int     GetOffsetX() const { return GetOffset().x; }
-    int     GetOffsetY() const { return GetOffset().y; }
+    double  GetScale()        const { return m_scale; }
+    wxPoint GetOffset()       const { return m_offset; }
+    int     GetOffsetX()      const { return GetOffset().x; }
+    int     GetOffsetY()      const { return GetOffset().y; }
+    // clang-format on
 
     void ScaleBy(double factor, wxPoint center);
     void ScaleBy(double factor) { ScaleBy(factor, wxPoint{} + GetWindowSize() / 2); }
@@ -72,15 +74,11 @@ class ImageScaleModel {
     void ClampOffset();
     void UpdateScaledSize() { m_scaledSize = GetImageSize() * GetScale(); }
 
+    // clang-format off
     void SetWindowSize(wxSize windowSize) { m_windowSize = windowSize; }
-    void SetImageSize(wxSize imageSize) {
-        m_imageSize = imageSize;
-        UpdateScaledSize();
-    }
-    void SetScale(double scale) {
-        m_scale = scale;
-        UpdateScaledSize();
-    }
-    void SetOffset(wxPoint offset) { m_offset = offset; }
+    void SetImageSize(wxSize imageSize)   { m_imageSize  = imageSize;  UpdateScaledSize(); }
+    void SetScale(double scale)           { m_scale      = scale;      UpdateScaledSize(); }
+    void SetOffset(wxPoint offset)        { m_offset     = offset; }
+    // clang-format on
 };
 }  // namespace croplines

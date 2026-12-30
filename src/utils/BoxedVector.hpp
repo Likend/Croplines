@@ -2,6 +2,7 @@
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -42,12 +43,14 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
     using iterator       = iterator_impl<false>;
     using const_iterator = iterator_impl<true>;
 
-    iterator       begin() { return {base_type::begin()}; }
-    const_iterator begin() const { return {base_type::begin()}; }
+    // clang-format off
+    iterator       begin()        { return {base_type::begin()}; }
+    const_iterator begin()  const { return {base_type::begin()}; }
     const_iterator cbegin() const { return {base_type::cbegin()}; }
-    iterator       end() { return {base_type::end()}; }
-    const_iterator end() const { return {base_type::end()}; }
-    const_iterator cend() const { return {base_type::cend()}; }
+    iterator       end()          { return {base_type::end()}; }
+    const_iterator end()    const { return {base_type::end()}; }
+    const_iterator cend()   const { return {base_type::cend()}; }
+    // clang-format on
 
     using base_type::clear;
     using base_type::reserve;
@@ -76,9 +79,10 @@ class BoxedVector : private std::vector<std::unique_ptr<T>> {
         base_type::push_back(std::make_unique<T>(data));
     }
 
-    decltype(auto) operator[](this auto&& self, std::size_t i) { return *(self.begin() + i); }
+    decltype(auto) operator[](this auto&& self, std::size_t i) { return self.begin()[i]; }
 
     template <typename Comp = std::ranges::less, typename Pred = std::identity>
+        requires std::indirect_strict_weak_order<Comp, std::projected<iterator, Pred>>
     void sort(Comp comp = {}, Pred pred = {}) {
         std::ranges::sort(*static_cast<base_type*>(this), comp,
                           [pred](const auto& ptr) -> decltype(auto) { return pred(*ptr); });
